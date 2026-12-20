@@ -445,7 +445,7 @@ $('bUndo').onclick=()=>{if(strings.length)removeString(strings[strings.length-1]
 $('bInst').onclick=()=>setInst(IKEYS[(IKEYS.indexOf(cfg.inst)+1)%IKEYS.length]);
 $('bColor').onclick=()=>setColor(COLORS[(COLORS.indexOf(cfg.color)+1)%COLORS.length]);
 $('bFlip').onclick=async()=>{S.facing=S.facing==='user'?'environment':'user';try{await openCam();for(const k in filt)delete filt[k]}catch(e){setSt('Não deu para trocar de câmera.')}};
-$('bSet').onclick=()=>{renderPanel();$('panel').hidden=false};
+$('bSet').onclick=()=>{$('panel').hidden=false;renderPanel()};
 $('pClose').onclick=()=>{$('panel').hidden=true};
 $('bCam').onclick=startCam;$('bTouch').onclick=()=>startTouch(false);
 addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('panel').hidden)$('panel').hidden=true;else $('bUndo').click()}});
