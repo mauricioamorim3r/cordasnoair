@@ -115,6 +115,7 @@ dl{margin:0}dt{font-weight:600;margin-top:12px}dd{margin:2px 0 0;color:var(--mut
       <dt>Traste</dt><dd>Um dedo parado sobre a corda funciona como traste de violão: divide a corda, e só o pedaço onde você toca vibra. Pedaço curto, nota mais aguda. Com a câmera, apoie o indicador de uma mão e toque com a outra. No toque, segure um dedo na corda e deslize outro.</dd>
       <dt>Afinar</dt><dd>Ligado: a nota é arredondada para a escala escolhida em Ajustes (por padrão, todos os semitons). Desligado: a nota segue o comprimento exato, com desafinações livres.</dd>
       <dt>Nova corda</dt><dd>Prepara a criação de mais uma corda. Com a câmera, faça pinça com as duas mãos e afaste; solte para fixar. No toque, arraste o dedo. Cabem até 12 cordas.</dd>
+      <dt>Pontas da corda</dt><dd>Faça pinça numa ponta (ou arraste com o dedo, no toque) e mova: a corda muda de tamanho e a nota muda junto, até a que está soando.</dd>
       <dt>Desfazer</dt><dd>Apaga a última corda criada.</dd>
       <dt>Instrumento</dt><dd>Troca o timbre da corda selecionada e das próximas cordas, um instrumento por toque.</dd>
       <dt>Cor</dt><dd>Troca a cor da corda selecionada e das próximas cordas.</dd>
@@ -214,7 +215,7 @@ function hint(){
   else if(pre)t='Solte para fixar a corda';
   else if(!strings.length||arm)t=S.input==='cam'?'Pinça com as duas mãos e afaste para esticar uma corda':'Arraste o dedo para esticar uma corda';
   else if(cfg.mode==='tra')t=S.input==='cam'?'Apoie o indicador de uma mão numa corda e toque com a outra':(matchMedia('(pointer:fine)').matches?'Clique numa corda para pôr o traste; passe o cursor através dela para tocar':'Segure um dedo numa corda e deslize outro através dela');
-  else t=S.input==='cam'?'Passe o indicador através das cordas. Duas mãos em pinça criam outra corda':'Deslize o dedo através das cordas';
+  else t=S.input==='cam'?'Passe o indicador pelas cordas. Pinça numa ponta arrasta e afina a corda':'Deslize o dedo pelas cordas. Arraste uma ponta para afinar';
   $('hint').textContent=t;
 }
 
@@ -245,7 +246,7 @@ function play(s,f,p,amp){
     lp.type='lowpass';lp.Q.value=7;lp.frequency.setValueAtTime(900+7000*amp,t);lp.frequency.exponentialRampToValueAtTime(Math.max(f*1.5,150),t+.35*dec);
     g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.3*amp,t+.006);g.gain.exponentialRampToValueAtTime(.0001,t+1.3*dec);
     o.connect(lp);o2.connect(m);m.connect(lp);lp.connect(g);g.connect(ac.out);o.start(t);o2.start(t);o.stop(t+1.4*dec);o2.stop(t+1.4*dec);
-    s.voice={stop:x=>{g.gain.cancelScheduledValues(x);g.gain.setTargetAtTime(.0001,x,.01);o.stop(x+.08);o2.stop(x+.08)}};return;
+    s.voice={stop:x=>{g.gain.cancelScheduledValues(x);g.gain.setTargetAtTime(.0001,x,.01);o.stop(x+.08);o2.stop(x+.08)},bend:r=>{const x=ac.currentTime;o.frequency.setTargetAtTime(f*r,x,.015);o2.frequency.setTargetAtTime(f*1.006*r,x,.015)}};return;
   }
   const sr=ac.sampleRate,secs=Math.min(7,2.4*I.decay+.6),n=Math.floor(sr*secs),buf=ac.createBuffer(1,n,sr),y=buf.getChannelData(0);
   ks(y,f,p,amp,I.bright,I.decay,1);
@@ -255,7 +256,7 @@ function play(s,f,p,amp){
   let last=g;src.connect(g);
   if(I.body){const b=ac.createBiquadFilter();b.type='peaking';b.frequency.value=I.body[0];b.Q.value=1.2;b.gain.value=I.body[1];g.connect(b);last=b}
   last.connect(ac.out);src.start(t);
-  s.voice={stop:x=>{g.gain.setTargetAtTime(0,x,.012);src.stop(x+.08)}};
+  s.voice={stop:x=>{g.gain.setTargetAtTime(0,x,.012);src.stop(x+.08)},bend:r=>src.playbackRate.setTargetAtTime(r,ac.currentTime,.015)};
 }
 
 /* ---------- geometria ---------- */
@@ -270,6 +271,8 @@ function proj(p,a,b){
   let u=((p.x-a.x)*s.x+(p.y-a.y)*s.y)/L2;u=Math.max(0,Math.min(1,u));
   const x=a.x+u*s.x,y=a.y+u*s.y;return{u,d:Math.hypot(p.x-x,p.y-y),x,y};
 }
+function nearestEnd(p,max){let best=null,bd=max;for(const s of strings){const[a,b]=ends(s);for(const[e,q] of [['a',a],['b',b]]){const d=len(p,q);if(d<bd){bd=d;best={sid:s.id,end:e}}}}return best}
+function dragEnd(g,p){const s=strings.find(x=>x.id===g.sid);if(!s)return false;s[g.end]=NR(p);s.flash=performance.now();sel=s.id;if(s.vib)rebend(s);else{const[a,b]=ends(s);showNote(quant(freqOfLen(len(a,b)))*2**INST[s.inst].oct,s)}return true}
 function nearest(p,max){let best=null;for(const s of strings){const[a,b]=ends(s),pr=proj(p,a,b);if(pr.d<max&&(!best||pr.d<best.pr.d))best={s,pr}}return best}
 
 /* ---------- cordas ---------- */
@@ -282,17 +285,28 @@ function addString(a,b){
   showNote(quant(freqOfLen(len(a,b))),s);store();renderStr();hint();
 }
 function removeString(id){const s=strings.find(x=>x.id===id);if(s?.voice)try{s.voice.stop(ac.currentTime)}catch(e){}strings=strings.filter(x=>x.id!==id);for(const k in frets)if(frets[k].sid===id)delete frets[k];if(sel===id)sel=strings.length?strings[strings.length-1].id:0;store();renderStr();hint();if(!strings.length){$('note').textContent='—';$('sub').textContent='sem corda'}}
-function pluck(s,u,speed,who){
+function spanFor(s,u,who){
   let s0=0,s1=1;
   if(cfg.mode==='tra')for(const k in frets){const fr=frets[k];if(fr.sid!==s.id||k===who)continue;if(fr.u<u&&fr.u>s0)s0=fr.u;if(fr.u>u&&fr.u<s1)s1=fr.u}
-  const span=s1-s0;if(span<.06)return;
+  return[s0,s1];
+}
+const rawFreq=(s,span)=>{const[a,b]=ends(s);return freqOfLen(len(a,b))/span*2**INST[s.inst].oct};
+function pluck(s,u,speed,who){
+  const[s0,s1]=spanFor(s,u,who),span=s1-s0;if(span<.06)return;
   const I=INST[s.inst],[a,b]=ends(s);
   let p=(u-s0)/span;if(I.pos)p=.5*p+.5*I.pos;
-  const f=quant(freqOfLen(len(a,b))/span)*2**I.oct,amp=Math.max(.3,Math.min(1,speed/1400));
+  const raw=rawFreq(s,span),f=quant(raw/2**I.oct)*2**I.oct,amp=Math.max(.3,Math.min(1,speed/1400));
   ensureAudio();play(s,f,p,amp);
-  s.vib={t0:performance.now(),p,amp,f,s0,s1,dec:I.decay};sel=s.id;
+  s.vib={t0:performance.now(),p,amp,f,raw,s0,s1,u,who,dec:I.decay};sel=s.id;
   ripples.push({x:a.x+u*(b.x-a.x),y:a.y+u*(b.y-a.y),t0:performance.now(),c:s.color});
   showNote(f,s);
+}
+function rebend(s){
+  const v=s.vib;if(!v||!s.voice?.bend)return;
+  const[s0,s1]=spanFor(s,v.u,v.who),span=s1-s0;if(span<.06)return;
+  v.s0=s0;v.s1=s1;
+  const f=v.f*rawFreq(s,span)/v.raw;
+  s.voice.bend(f/v.f);v.cur=f;showNote(f,s);
 }
 function strum(p1,p2,speed,who){
   const hits=[];for(const s of strings){const[a,b]=ends(s),c=cross(p1,p2,a,b);if(c)hits.push({s,c})}
@@ -308,7 +322,7 @@ class OE{constructor(mc=1.4,b=.015,dc=1){this.mc=mc;this.b=b;this.dc=dc;this.y=n
     const dt=Math.max(1e-3,(t-this.t)/1000);this.t=t;const dv=(v-this.y)/dt;this.dy+=this.al(this.dc,dt)*(dv-this.dy);
     this.y+=this.al(this.mc+this.b*Math.abs(this.dy),dt)*(v-this.y);return this.y}}
 const filt={},F=k=>filt[k]||(filt[k]=new OE());
-const pinchState={},prevTip={},lastPluck={},fretCand={},air={};
+const pinchState={},pinchPrev={},grabs={},prevTip={},lastPluck={},fretCand={},air={};
 let bothSince=0;
 const BONES=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[0,17],[17,18],[18,19],[19,20]];
 
@@ -351,7 +365,16 @@ function airFrame(now){
   }
 }
 function handleHands(now){
-  const pin=hands.filter(h=>h.pinch&&!h.airEl);
+  let released=false;
+  for(const h of hands){
+    const was=pinchPrev[h.id];pinchPrev[h.id]=h.pinch;
+    if(h.pinch&&!was&&!h.airEl&&!pre&&$('panel').hidden){const e=nearestEnd(h.pm,45);if(e)grabs[h.id]=e}
+    if(!h.pinch&&grabs[h.id]){delete grabs[h.id];released=true}
+    if(grabs[h.id]&&!dragEnd(grabs[h.id],h.pm))delete grabs[h.id];
+  }
+  for(const k in grabs)if(!hands.some(h=>h.id===k)){delete grabs[k];released=true}
+  if(released)store();
+  const pin=hands.filter(h=>h.pinch&&!h.airEl&&!grabs[h.id]);
   if(pin.length===2){
     bothSince=bothSince||now;
     if(!pre&&now-bothSince>(strings.length&&!arm?250:0)){pre={a:pin[0].pm,b:pin[1].pm};hint()}
@@ -364,7 +387,7 @@ function handleHands(now){
     const sp=pv?len(pv,tip)/Math.max(1,now-pv.t)*1000:0;
     if(cfg.mode==='tra'){
       const near=nearest(tip,30),mine=frets[h.id];
-      if(mine){const s=strings.find(x=>x.id===mine.sid);if(!s){delete frets[h.id]}else{const[a,b]=ends(s),pr=proj(tip,a,b);if(pr.d>55)delete frets[h.id];else mine.u=pr.u}}
+      if(mine){const s=strings.find(x=>x.id===mine.sid);if(!s){delete frets[h.id]}else{const[a,b]=ends(s),pr=proj(tip,a,b);if(pr.d>55)delete frets[h.id];else mine.u=pr.u;rebend(s)}}
       else if(near&&sp<260&&near.pr.u>.06&&near.pr.u<.94){fretCand[h.id]=fretCand[h.id]||now;if(now-fretCand[h.id]>140)frets[h.id]={sid:near.s.id,u:near.pr.u}}
       else fretCand[h.id]=0;
     }
@@ -402,6 +425,7 @@ cv.addEventListener('pointerdown',e=>{
   const p={x:e.clientX,y:e.clientY,t:performance.now()};ptr.set(e.pointerId,p);
   try{cv.setPointerCapture(e.pointerId)}catch(_){}
   if(!strings.length||arm){const ps=[...ptr.values()];pre=ps.length>=2?{a:{x:ps[0].x,y:ps[0].y},b:{x:ps[1].x,y:ps[1].y}}:{a:{x:p.x,y:p.y},b:{x:p.x,y:p.y}};hint();return}
+  const ge=nearestEnd(p,e.pointerType==='mouse'?16:26);if(ge){p.grab=ge;return}
   if(cfg.mode==='tra'){
     const near=nearest(p,34);
     if(e.pointerType==='mouse'){if(near)frets.m={sid:near.s.id,u:near.pr.u};else delete frets.m}
@@ -414,15 +438,16 @@ cv.addEventListener('pointermove',e=>{
   if(pre&&pv){Object.assign(pv,{x:cur.x,y:cur.y,t:now});const ps=[...ptr.values()];
     if(ps.length>=2){pre.a={x:ps[0].x,y:ps[0].y};pre.b={x:ps[1].x,y:ps[1].y}}else pre.b={x:cur.x,y:cur.y};
     showNote(quant(freqOfLen(len(pre.a,pre.b)))*2**INST[cfg.inst].oct);return}
+  if(pv?.grab){Object.assign(pv,{x:cur.x,y:cur.y,t:now});dragEnd(pv.grab,cur);return}
   if(!strings.length)return;
   const id='p'+e.pointerId,last=pv||prevTip[id],fr=frets[id];
-  if(fr){const s=strings.find(x=>x.id===fr.sid);if(s){const[a,b]=ends(s),pr=proj(cur,a,b);if(pr.d>60)delete frets[id];else fr.u=pr.u}}
+  if(fr){const s=strings.find(x=>x.id===fr.sid);if(s){const[a,b]=ends(s),pr=proj(cur,a,b);if(pr.d>60)delete frets[id];else{fr.u=pr.u;rebend(s)}}}
   if(last&&now-last.t<200&&!frets[id]){const sp=len(last,cur)/Math.max(1,now-last.t)*1000;strum(last,cur,Math.max(sp,300),id)}
   if(pv)Object.assign(pv,{x:cur.x,y:cur.y,t:now});else prevTip[id]=cur;
 });
 function up(e){
   if(S.input!=='touch')return;
-  const pv=ptr.get(e.pointerId);if(pv?.fc)clearTimeout(pv.fc);ptr.delete(e.pointerId);
+  const pv=ptr.get(e.pointerId);if(pv?.fc)clearTimeout(pv.fc);ptr.delete(e.pointerId);if(pv?.grab)store();
   if(pre&&ptr.size===0)addString(pre.a,pre.b);
   delete frets['p'+e.pointerId];
 }
@@ -509,7 +534,8 @@ function drawString(s,now){
     ctx.lineWidth=w;ctx.globalAlpha=al;ctx.strokeStyle=s.color;ctx.stroke();
   }
   ctx.globalAlpha=1;
-  for(const p of [a,b]){ctx.beginPath();ctx.arc(p.x,p.y,9,0,7);ctx.fillStyle=s.color;ctx.fill();ctx.lineWidth=2;ctx.strokeStyle='rgba(0,0,0,.5)';ctx.stroke()}
+  const held=Object.values(grabs).concat([...ptr.values()].map(q=>q.grab).filter(Boolean)).filter(g=>g.sid===s.id).map(g=>g.end);
+  for(const[e,p] of [['a',a],['b',b]]){ctx.beginPath();ctx.arc(p.x,p.y,held.includes(e)?16:9,0,7);ctx.fillStyle=s.color;ctx.fill();ctx.lineWidth=2;ctx.strokeStyle='rgba(0,0,0,.5)';ctx.stroke()}
   for(const k in frets){const fr=frets[k];if(fr.sid!==s.id)continue;const px=a.x+fr.u*(b.x-a.x),py=a.y+fr.u*(b.y-a.y);
     ctx.beginPath();ctx.moveTo(px-nx*22,py-ny*22);ctx.lineTo(px+nx*22,py+ny*22);ctx.lineWidth=4;ctx.strokeStyle='#fff';ctx.stroke()}
 }
