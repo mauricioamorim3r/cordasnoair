@@ -101,6 +101,7 @@ dl{margin:0}dt{font-weight:600;margin-top:12px}dd{margin:2px 0 0;color:var(--mut
     <h3>Controle</h3>
     <label class="row"><input type="checkbox" id="cAir">Botões no ar: aponte o indicador para um botão e espere, ou faça pinça sobre ele</label>
     <label>Tempo para acionar no ar: <output id="dwellO"></output><input type="range" id="dwell" min="400" max="1600" step="100"></label>
+    <label class="row"><input type="checkbox" id="cStep">Traste: deslizar em degraus da escala (desligado = deslize contínuo, com vibrato)</label>
     <label class="row"><input type="checkbox" id="cOver">Loop: o que você toca com o loop rodando entra nele (sobrepor)</label>
     <label class="row"><input type="checkbox" id="cSkel">Mostrar o esqueleto da mão</label>
     <label>Volume<input type="range" id="vol" min="0" max="1" step="0.05"></label>
@@ -127,6 +128,7 @@ dl{margin:0}dt{font-weight:600;margin-top:12px}dd{margin:2px 0 0;color:var(--mut
     <dl>
       <dt>Física</dt><dd>Corda inteira vibra. O comprimento define a nota: corda longa é grave, curta é aguda. O lugar onde você toca muda só o timbre (perto da ponta soa mais brilhante, no meio mais redondo).</dd>
       <dt>Traste</dt><dd>Um dedo parado sobre a corda funciona como traste de violão: divide a corda, e só o pedaço onde você toca vibra. Pedaço curto, nota mais aguda. Com a câmera, apoie o indicador de uma mão e toque com a outra. No toque, segure um dedo na corda e deslize outro.</dd>
+      <dt>Vibrato e deslize (modo Traste)</dt><dd>Depois de tocar, mova o dedo do traste ao longo da corda: a nota que está soando sobe ou desce junto. Balançar o dedo para os lados do ponto faz vibrato. Pôr o dedo do traste depois de tocar sobe a nota (como um ligado no violão); tirar o dedo volta a nota da corda solta. Em Ajustes dá para fazer o deslize andar em degraus da escala, como trastes de verdade.</dd>
       <dt>Afinar</dt><dd>Ligado: a nota é arredondada para a escala escolhida em Ajustes (por padrão, todos os semitons). Desligado: a nota segue o comprimento exato, com desafinações livres.</dd>
       <dt>Nova corda</dt><dd>Prepara a criação de mais uma corda. Com a câmera, faça pinça com as duas mãos e afaste; solte para fixar. No toque, arraste o dedo. Cabem até 12 cordas.</dd>
       <dt>Pontas da corda</dt><dd>Faça pinça numa ponta (ou arraste com o dedo, no toque) e mova: a corda muda de tamanho e a nota muda junto, até a que está soando.</dd>
@@ -195,7 +197,7 @@ const SCALES={off:['Desligada (nota livre)',null],crom:['Cromática (todos os se
 const NOTES=['Dó','Dó♯','Ré','Ré♯','Mi','Fá','Fá♯','Sol','Sol♯','Lá','Lá♯','Si'];
 
 /* ---------- estado e gravação local ---------- */
-const DEF={mode:'fis',scale:'crom',lastScale:'crom',root:0,inst:'violao',color:COLORS[0],air:true,dwell:800,overdub:true,midiOn:false,midiName:'',midiPer:true,midiLocal:true,skel:true,vol:.8,autoload:true};
+const DEF={mode:'fis',scale:'crom',lastScale:'crom',root:0,inst:'violao',color:COLORS[0],air:true,dwell:800,overdub:true,midiOn:false,midiName:'',midiPer:true,midiLocal:true,stepSlide:false,skel:true,vol:.8,autoload:true};
 const KEY='cordasnoair.v1';
 let db={};try{db=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){db={}}
 db.schemes=db.schemes||{};
@@ -382,11 +384,12 @@ function loopClick(){
   else{loop.state='play';loop.t0=now;loop.last=-1;loop.cyc=0}
   loopUi();
 }
+function delFret(k){const fr=frets[k];delete frets[k];if(fr){const s=strings.find(x=>x.id===fr.sid);if(s)rebend(s)}}
 function rebend(s){
   const v=s.vib;if(!v)return;
   const[s0,s1]=spanFor(s,v.u,v.who),span=s1-s0;if(span<.06)return;
   v.s0=s0;v.s1=s1;
-  const f=v.f*rawFreq(s,span)/v.raw;
+  const I=INST[s.inst],f=cfg.stepSlide?quant(rawFreq(s,span)/2**I.oct)*2**I.oct:v.f*rawFreq(s,span)/v.raw;
   s.voice?.bend?.(f/v.f);midiBend(s,f);v.cur=f;showNote(f,s);
 }
 function strum(p1,p2,speed,who){
@@ -468,14 +471,14 @@ function handleHands(now){
     const sp=pv?len(pv,tip)/Math.max(1,now-pv.t)*1000:0;
     if(cfg.mode==='tra'){
       const near=nearest(tip,30),mine=frets[h.id];
-      if(mine){const s=strings.find(x=>x.id===mine.sid);if(!s){delete frets[h.id]}else{const[a,b]=ends(s),pr=proj(tip,a,b);if(pr.d>55)delete frets[h.id];else mine.u=pr.u;rebend(s)}}
-      else if(near&&sp<260&&near.pr.u>.06&&near.pr.u<.94){fretCand[h.id]=fretCand[h.id]||now;if(now-fretCand[h.id]>140)frets[h.id]={sid:near.s.id,u:near.pr.u}}
+      if(mine){const s=strings.find(x=>x.id===mine.sid);if(!s){delete frets[h.id]}else{const[a,b]=ends(s),pr=proj(tip,a,b);if(pr.d>55)delFret(h.id);else{mine.u=pr.u;rebend(s)}}}
+      else if(near&&sp<260&&near.pr.u>.06&&near.pr.u<.94){fretCand[h.id]=fretCand[h.id]||now;if(now-fretCand[h.id]>140){frets[h.id]={sid:near.s.id,u:near.pr.u};rebend(near.s)}}
       else fretCand[h.id]=0;
     }
     if(!pv||now-pv.t>150||frets[h.id]||sp<120)continue;
     strum(pv,tip,sp,h.id);
   }
-  for(const k in frets)if(k!=='m'&&!k.startsWith('p')&&!hands.some(h=>h.id===k))delete frets[k];
+  for(const k in frets)if(k!=='m'&&!k.startsWith('p')&&!hands.some(h=>h.id===k))delFret(k);
 }
 async function openCam(){
   if(stream)stream.getTracks().forEach(t=>t.stop());
@@ -509,8 +512,8 @@ cv.addEventListener('pointerdown',e=>{
   const ge=nearestEnd(p,e.pointerType==='mouse'?16:26);if(ge){p.grab=ge;return}
   if(cfg.mode==='tra'){
     const near=nearest(p,34);
-    if(e.pointerType==='mouse'){if(near)frets.m={sid:near.s.id,u:near.pr.u};else delete frets.m}
-    else if(near){p.fc=setTimeout(()=>{const q=ptr.get(e.pointerId);if(!q)return;const n2=nearest(q,40);if(n2)frets['p'+e.pointerId]={sid:n2.s.id,u:n2.pr.u}},150)}
+    if(e.pointerType==='mouse'){if(near){frets.m={sid:near.s.id,u:near.pr.u};rebend(near.s)}else delFret('m')}
+    else if(near){p.fc=setTimeout(()=>{const q=ptr.get(e.pointerId);if(!q)return;const n2=nearest(q,40);if(n2){frets['p'+e.pointerId]={sid:n2.s.id,u:n2.pr.u};rebend(n2.s)}},150)}
   }
 });
 cv.addEventListener('pointermove',e=>{
@@ -522,7 +525,7 @@ cv.addEventListener('pointermove',e=>{
   if(pv?.grab){Object.assign(pv,{x:cur.x,y:cur.y,t:now});dragEnd(pv.grab,cur);return}
   if(!strings.length)return;
   const id='p'+e.pointerId,last=pv||prevTip[id],fr=frets[id];
-  if(fr){const s=strings.find(x=>x.id===fr.sid);if(s){const[a,b]=ends(s),pr=proj(cur,a,b);if(pr.d>60)delete frets[id];else{fr.u=pr.u;rebend(s)}}}
+  if(fr){const s=strings.find(x=>x.id===fr.sid);if(s){const[a,b]=ends(s),pr=proj(cur,a,b);if(pr.d>60)delFret(id);else{fr.u=pr.u;rebend(s)}}}
   if(last&&now-last.t<200&&!frets[id]){const sp=len(last,cur)/Math.max(1,now-last.t)*1000;strum(last,cur,Math.max(sp,300),id)}
   if(pv)Object.assign(pv,{x:cur.x,y:cur.y,t:now});else prevTip[id]=cur;
 });
@@ -530,7 +533,7 @@ function up(e){
   if(S.input!=='touch')return;
   const pv=ptr.get(e.pointerId);if(pv?.fc)clearTimeout(pv.fc);ptr.delete(e.pointerId);if(pv?.grab)store();
   if(pre&&ptr.size===0)addString(pre.a,pre.b);
-  delete frets['p'+e.pointerId];
+  delFret('p'+e.pointerId);
 }
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 
@@ -564,6 +567,7 @@ $('root').innerHTML=NOTES.map((n,i)=>`<option value="${i}">${n}</option>`).join(
 $('scale').onchange=e=>{cfg.scale=e.target.value;if(cfg.scale!=='off')cfg.lastScale=cfg.scale;syncBar();store()};
 $('root').onchange=e=>{cfg.root=+e.target.value;store()};
 $('cAir').onchange=e=>{cfg.air=e.target.checked;store()};
+$('cStep').onchange=e=>{cfg.stepSlide=e.target.checked;store()};
 $('cOver').onchange=e=>{cfg.overdub=e.target.checked;store()};
 $('midiGo').onclick=midiInit;
 $('midiOut').onchange=e=>{mOut=midiAcc?.outputs.get(e.target.value)||null;cfg.midiName=mOut?mOut.name:'';store();midiList()};
@@ -602,7 +606,7 @@ function renderPanel(){
   $('instChips').querySelectorAll('button').forEach(b=>b.onclick=()=>setInst(b.dataset.k));
   $('colorChips').innerHTML=COLORS.map(c=>`<button class="sw air" data-c="${c}" style="background:${c}" aria-pressed="${c===cfg.color}" aria-label="Cor ${c}"></button>`).join('');
   $('colorChips').querySelectorAll('button').forEach(b=>b.onclick=()=>setColor(b.dataset.c));
-  $('scale').value=cfg.scale;$('root').value=cfg.root;$('cAir').checked=cfg.air;$('cSkel').checked=cfg.skel;$('cOver').checked=cfg.overdub;$('cMidiPer').checked=cfg.midiPer;$('cMidiLocal').checked=cfg.midiLocal;$('midiGo').hidden=!!midiAcc;$('cAuto').checked=cfg.autoload;
+  $('scale').value=cfg.scale;$('root').value=cfg.root;$('cAir').checked=cfg.air;$('cSkel').checked=cfg.skel;$('cOver').checked=cfg.overdub;$('cStep').checked=cfg.stepSlide;$('cMidiPer').checked=cfg.midiPer;$('cMidiLocal').checked=cfg.midiLocal;$('midiGo').hidden=!!midiAcc;$('cAuto').checked=cfg.autoload;
   $('dwell').value=cfg.dwell;$('dwellO').textContent=(cfg.dwell/1000).toFixed(1)+' s';$('vol').value=cfg.vol;
   renderStr();renderSchemes();
 }
