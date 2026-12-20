@@ -106,6 +106,16 @@ dl{margin:0}dt{font-weight:600;margin-top:12px}dd{margin:2px 0 0;color:var(--mut
     <label>Volume<input type="range" id="vol" min="0" max="1" step="0.05"></label>
   </section>
   <section>
+    <h3>Saída MIDI</h3>
+    <p class="small">Manda as notas das cordas para um programa de música ou teclado. Funciona no Chrome e no Edge do computador e no Chrome do Android; não funciona no iPhone.</p>
+    <button id="midiGo" class="ghost">Ativar MIDI</button>
+    <label>Saída<select id="midiOut"><option value="">Nenhuma (só o som do app)</option></select></label>
+    <label class="row"><input type="checkbox" id="cMidiPer">Um canal por corda (deixa deslizar a nota no programa)</label>
+    <label class="row"><input type="checkbox" id="cMidiLocal">Tocar também o som do app</label>
+    <button id="midiPanic" class="ghost">Silenciar notas MIDI</button>
+    <p id="midiSt" class="small"></p>
+  </section>
+  <section>
     <h3>Esquemas salvos</h3>
     <p class="small">Um esquema guarda as cordas (posição, cor, instrumento), a escala, o tom e o modo. Fica salvo só neste navegador, neste aparelho.</p>
     <div class="row"><input type="text" id="schName" placeholder="Nome do esquema" maxlength="40"><button id="schSave">Salvar</button></div>
@@ -126,6 +136,7 @@ dl{margin:0}dt{font-weight:600;margin-top:12px}dd{margin:2px 0 0;color:var(--mut
       <dt>Cor</dt><dd>Troca a cor da corda selecionada e das próximas cordas.</dd>
       <dt>Virar câmera</dt><dd>Alterna entre a câmera frontal (imagem espelhada) e a traseira.</dd>
       <dt>Ajustes</dt><dd>Abre este painel.</dd>
+      <dt>Saída MIDI (Ajustes)</dt><dd>Manda cada nota tocada para um programa de música (como FL Studio, Ableton ou GarageBand) ou para um teclado, para usar os sons dele. Com um canal por corda, deslizar no traste também desliza a nota lá (até 2 semitons para cada lado, o padrão da maioria dos programas).</dd>
       <dt>Canto superior direito</dt><dd>Quantas mãos o app vê, quadros por segundo do rastreamento e se ele roda na placa de vídeo (GPU) ou no processador (CPU). Abaixo de 20 quadros por segundo o toque fica atrasado.</dd>
       <dt>Círculo vermelho entre polegar e indicador</dt><dd>Acende quando o app reconhece a pinça.</dd>
       <dt>Anel na ponta do indicador</dt><dd>É o dedo que toca as cordas. Sobre um botão, o anel enche: quando completa, o botão é acionado.</dd>
@@ -184,7 +195,7 @@ const SCALES={off:['Desligada (nota livre)',null],crom:['Cromática (todos os se
 const NOTES=['Dó','Dó♯','Ré','Ré♯','Mi','Fá','Fá♯','Sol','Sol♯','Lá','Lá♯','Si'];
 
 /* ---------- estado e gravação local ---------- */
-const DEF={mode:'fis',scale:'crom',lastScale:'crom',root:0,inst:'violao',color:COLORS[0],air:true,dwell:800,overdub:true,skel:true,vol:.8,autoload:true};
+const DEF={mode:'fis',scale:'crom',lastScale:'crom',root:0,inst:'violao',color:COLORS[0],air:true,dwell:800,overdub:true,midiOn:false,midiName:'',midiPer:true,midiLocal:true,skel:true,vol:.8,autoload:true};
 const KEY='cordasnoair.v1';
 let db={};try{db=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){db={}}
 db.schemes=db.schemes||{};
@@ -301,10 +312,41 @@ function pluck(s,u,speed,who){
   const I=INST[s.inst],[a,b]=ends(s);
   let p=(u-s0)/span;if(I.pos)p=.5*p+.5*I.pos;
   const raw=rawFreq(s,span),f=quant(raw/2**I.oct)*2**I.oct,amp=Math.max(.3,Math.min(1,speed/1400));
-  ensureAudio();play(s,f,p,amp);recEvent(s,{f,p,amp,s0,s1,u});
+  sound(s,f,p,amp);recEvent(s,{f,p,amp,s0,s1,u});
   s.vib={t0:performance.now(),p,amp,f,raw,s0,s1,u,who,dec:I.decay};sel=s.id;
   ripples.push({x:a.x+u*(b.x-a.x),y:a.y+u*(b.y-a.y),t0:performance.now(),c:s.color});
   showNote(f,s);
+}
+/* ---------- MIDI ---------- */
+let midiAcc=null,mOut=null;const mNote={};
+const CH=[0,1,2,3,4,5,6,7,8,10,11,12,13,14,15];
+const chOf=s=>cfg.midiPer?CH[Math.max(0,strings.indexOf(s))%CH.length]:0;
+function sendBend(ch,semi){const v=Math.max(0,Math.min(16383,Math.round(8192+semi/2*8191)));mOut.send([0xE0|ch,v&127,v>>7])}
+function midiNote(s,f,amp){
+  const ch=chOf(s),m=69+12*Math.log2(f/440),n=Math.max(0,Math.min(127,Math.round(m))),vel=Math.max(1,Math.min(127,Math.round(30+97*Math.min(1,amp))));
+  const prev=mNote[s.id];if(prev){clearTimeout(prev.to);mOut.send([0x80|prev.ch,prev.n,0])}
+  if(cfg.midiPer)sendBend(ch,m-n);
+  mOut.send([0x90|ch,n,vel]);
+  const dur=Math.max(300,Math.min(6000,1500*INST[s.inst].decay*Math.sqrt(220/f)));
+  mNote[s.id]={ch,n,to:setTimeout(()=>{try{mOut?.send([0x80|ch,n,0])}catch(e){}delete mNote[s.id]},dur)};
+}
+function midiBend(s,f){const st=mNote[s.id];if(!st||!mOut||!cfg.midiPer)return;sendBend(st.ch,69+12*Math.log2(f/440)-st.n)}
+function midiPanic(){if(!mOut)return;for(let c=0;c<16;c++){mOut.send([0xB0|c,123,0]);mOut.send([0xE0|c,0,64])}for(const k in mNote){clearTimeout(mNote[k].to);delete mNote[k]}}
+function sound(s,f,p,amp){
+  if(mOut){try{midiNote(s,f,amp)}catch(e){$('midiSt').textContent='Erro ao enviar MIDI: '+(e?.message||e)}}
+  if(!mOut||cfg.midiLocal){ensureAudio();play(s,f,p,amp)}
+  else if(s.voice){try{s.voice.stop(ac.currentTime)}catch(e){}s.voice=null}
+}
+function midiList(){
+  const outs=[...midiAcc.outputs.values()];
+  $('midiOut').innerHTML='<option value="">Nenhuma (só o som do app)</option>'+outs.map(o=>`<option value="${esc(o.id)}">${esc(o.name)}</option>`).join('');
+  const pick=outs.find(o=>o.name===cfg.midiName)||null;mOut=pick;$('midiOut').value=pick?pick.id:'';
+  $('midiSt').textContent=!outs.length?'Nenhuma saída MIDI encontrada. No Windows, o loopMIDI cria uma porta virtual que o seu programa de música enxerga.':(mOut?'Enviando para '+mOut.name:'Escolha uma saída acima.');
+}
+async function midiInit(){
+  if(!navigator.requestMIDIAccess){$('midiSt').textContent='Este navegador não tem MIDI. Use o Chrome ou o Edge no computador, ou o Chrome no Android.';return}
+  try{midiAcc=await navigator.requestMIDIAccess();midiAcc.onstatechange=midiList;midiList();cfg.midiOn=true;store();$('midiGo').hidden=true}
+  catch(e){$('midiSt').textContent='O acesso ao MIDI foi negado ou está bloqueado nesta página.'}
 }
 /* ---------- loop ---------- */
 const loop={state:'idle',t0:0,len:0,ev:[],last:-1,cyc:0};
@@ -315,7 +357,7 @@ function recEvent(s,o){
 }
 function replay(e){
   const s=strings.find(x=>x.id===e.sid);if(!s)return;
-  ensureAudio();play(s,e.f,e.p,e.amp);
+  sound(s,e.f,e.p,e.amp);
   const I=INST[s.inst],[a,b]=ends(s);
   s.vib={t0:performance.now(),p:e.p,amp:e.amp,f:e.f,raw:e.f,s0:e.s0,s1:e.s1,u:e.u,who:'loop',dec:I.decay};
   ripples.push({x:a.x+e.u*(b.x-a.x),y:a.y+e.u*(b.y-a.y),t0:performance.now(),c:s.color});
@@ -341,11 +383,11 @@ function loopClick(){
   loopUi();
 }
 function rebend(s){
-  const v=s.vib;if(!v||!s.voice?.bend)return;
+  const v=s.vib;if(!v)return;
   const[s0,s1]=spanFor(s,v.u,v.who),span=s1-s0;if(span<.06)return;
   v.s0=s0;v.s1=s1;
   const f=v.f*rawFreq(s,span)/v.raw;
-  s.voice.bend(f/v.f);v.cur=f;showNote(f,s);
+  s.voice?.bend?.(f/v.f);midiBend(s,f);v.cur=f;showNote(f,s);
 }
 function strum(p1,p2,speed,who){
   const hits=[];for(const s of strings){const[a,b]=ends(s),c=cross(p1,p2,a,b);if(c)hits.push({s,c})}
@@ -523,6 +565,11 @@ $('scale').onchange=e=>{cfg.scale=e.target.value;if(cfg.scale!=='off')cfg.lastSc
 $('root').onchange=e=>{cfg.root=+e.target.value;store()};
 $('cAir').onchange=e=>{cfg.air=e.target.checked;store()};
 $('cOver').onchange=e=>{cfg.overdub=e.target.checked;store()};
+$('midiGo').onclick=midiInit;
+$('midiOut').onchange=e=>{mOut=midiAcc?.outputs.get(e.target.value)||null;cfg.midiName=mOut?mOut.name:'';store();midiList()};
+$('cMidiPer').onchange=e=>{midiPanic();cfg.midiPer=e.target.checked;store()};
+$('cMidiLocal').onchange=e=>{cfg.midiLocal=e.target.checked;store()};
+$('midiPanic').onclick=midiPanic;
 $('cSkel').onchange=e=>{cfg.skel=e.target.checked;store()};
 $('cAuto').onchange=e=>{cfg.autoload=e.target.checked;store()};
 $('dwell').oninput=e=>{cfg.dwell=+e.target.value;$('dwellO').textContent=(cfg.dwell/1000).toFixed(1)+' s';store()};
@@ -555,7 +602,7 @@ function renderPanel(){
   $('instChips').querySelectorAll('button').forEach(b=>b.onclick=()=>setInst(b.dataset.k));
   $('colorChips').innerHTML=COLORS.map(c=>`<button class="sw air" data-c="${c}" style="background:${c}" aria-pressed="${c===cfg.color}" aria-label="Cor ${c}"></button>`).join('');
   $('colorChips').querySelectorAll('button').forEach(b=>b.onclick=()=>setColor(b.dataset.c));
-  $('scale').value=cfg.scale;$('root').value=cfg.root;$('cAir').checked=cfg.air;$('cSkel').checked=cfg.skel;$('cOver').checked=cfg.overdub;$('cAuto').checked=cfg.autoload;
+  $('scale').value=cfg.scale;$('root').value=cfg.root;$('cAir').checked=cfg.air;$('cSkel').checked=cfg.skel;$('cOver').checked=cfg.overdub;$('cMidiPer').checked=cfg.midiPer;$('cMidiLocal').checked=cfg.midiLocal;$('midiGo').hidden=!!midiAcc;$('cAuto').checked=cfg.autoload;
   $('dwell').value=cfg.dwell;$('dwellO').textContent=(cfg.dwell/1000).toFixed(1)+' s';$('vol').value=cfg.vol;
   renderStr();renderSchemes();
 }
@@ -614,11 +661,11 @@ requestAnimationFrame(frame);
 const boot=d=>{
   if(d&&d.cfg){Object.assign(cfg,d.cfg);deser(d.strings)}
   else if(cfg.autoload&&db.session)deser(db.session);
-  syncBar();hint();
+  syncBar();hint();if(cfg.midiOn)midiInit();
   if(strings.length){$('sub').textContent=strings.length+' corda(s) carregada(s)'}
 };
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data);
-window.__cordas={strings:()=>strings,addString,pluck,cfg,loop};
+window.__cordas={strings:()=>strings,addString,pluck,cfg,loop,midi:()=>({acc:!!midiAcc,out:mOut?.name||null,notes:Object.keys(mNote).length})};
 }
 </script>
 </body>
