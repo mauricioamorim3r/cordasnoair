@@ -36,6 +36,7 @@ button.hit{transform:scale(1.12);background:var(--acc);color:#fff}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 #bColor i{display:inline-block;width:16px;height:16px;border-radius:50%;vertical-align:-3px;margin-right:6px;border:2px solid #fff}
 #bSet{background:var(--acc);color:#fff;font-weight:600}
+#bLoop.rec{background:#c0122a;color:#fff}#bLoop.play{background:#7ee0c3;color:#160b12}
 </style>
 <video id="vid" playsinline muted autoplay hidden></video>
 <canvas id="cv"></canvas>
@@ -46,6 +47,8 @@ button.hit{transform:scale(1.12);background:var(--acc);color:#fff}
   <button id="bQ" class="air" aria-pressed="true">Afinar</button>
   <button id="bNew" class="air">Nova corda</button>
   <button id="bUndo" class="air">Desfazer</button>
+  <button id="bLoop" class="air">Gravar loop</button>
+  <button id="bLoopX" class="air" hidden>Apagar loop</button>
   <button id="bInst" class="air">Violão nylon</button>
   <button id="bColor" class="air"><i></i>Cor</button>
   <button id="bFlip" class="air" hidden>Virar câmera</button>
@@ -98,6 +101,7 @@ dl{margin:0}dt{font-weight:600;margin-top:12px}dd{margin:2px 0 0;color:var(--mut
     <h3>Controle</h3>
     <label class="row"><input type="checkbox" id="cAir">Botões no ar: aponte o indicador para um botão e espere, ou faça pinça sobre ele</label>
     <label>Tempo para acionar no ar: <output id="dwellO"></output><input type="range" id="dwell" min="400" max="1600" step="100"></label>
+    <label class="row"><input type="checkbox" id="cOver">Loop: o que você toca com o loop rodando entra nele (sobrepor)</label>
     <label class="row"><input type="checkbox" id="cSkel">Mostrar o esqueleto da mão</label>
     <label>Volume<input type="range" id="vol" min="0" max="1" step="0.05"></label>
   </section>
@@ -116,6 +120,7 @@ dl{margin:0}dt{font-weight:600;margin-top:12px}dd{margin:2px 0 0;color:var(--mut
       <dt>Afinar</dt><dd>Ligado: a nota é arredondada para a escala escolhida em Ajustes (por padrão, todos os semitons). Desligado: a nota segue o comprimento exato, com desafinações livres.</dd>
       <dt>Nova corda</dt><dd>Prepara a criação de mais uma corda. Com a câmera, faça pinça com as duas mãos e afaste; solte para fixar. No toque, arraste o dedo. Cabem até 12 cordas.</dd>
       <dt>Pontas da corda</dt><dd>Faça pinça numa ponta (ou arraste com o dedo, no toque) e mova: a corda muda de tamanho e a nota muda junto, até a que está soando.</dd>
+      <dt>Gravar loop</dt><dd>Toque em Gravar loop, toque as cordas e aperte Fechar loop: o trecho passa a repetir. A barra verde no alto mostra onde o loop está. Com Sobrepor ligado em Ajustes, o que você toca com o loop rodando entra nele. Parar loop pausa; Tocar loop retoma; Apagar loop descarta.</dd>
       <dt>Desfazer</dt><dd>Apaga a última corda criada.</dd>
       <dt>Instrumento</dt><dd>Troca o timbre da corda selecionada e das próximas cordas, um instrumento por toque.</dd>
       <dt>Cor</dt><dd>Troca a cor da corda selecionada e das próximas cordas.</dd>
@@ -179,7 +184,7 @@ const SCALES={off:['Desligada (nota livre)',null],crom:['Cromática (todos os se
 const NOTES=['Dó','Dó♯','Ré','Ré♯','Mi','Fá','Fá♯','Sol','Sol♯','Lá','Lá♯','Si'];
 
 /* ---------- estado e gravação local ---------- */
-const DEF={mode:'fis',scale:'crom',lastScale:'crom',root:0,inst:'violao',color:COLORS[0],air:true,dwell:800,skel:true,vol:.8,autoload:true};
+const DEF={mode:'fis',scale:'crom',lastScale:'crom',root:0,inst:'violao',color:COLORS[0],air:true,dwell:800,overdub:true,skel:true,vol:.8,autoload:true};
 const KEY='cordasnoair.v1';
 let db={};try{db=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){db={}}
 db.schemes=db.schemes||{};
@@ -296,10 +301,44 @@ function pluck(s,u,speed,who){
   const I=INST[s.inst],[a,b]=ends(s);
   let p=(u-s0)/span;if(I.pos)p=.5*p+.5*I.pos;
   const raw=rawFreq(s,span),f=quant(raw/2**I.oct)*2**I.oct,amp=Math.max(.3,Math.min(1,speed/1400));
-  ensureAudio();play(s,f,p,amp);
+  ensureAudio();play(s,f,p,amp);recEvent(s,{f,p,amp,s0,s1,u});
   s.vib={t0:performance.now(),p,amp,f,raw,s0,s1,u,who,dec:I.decay};sel=s.id;
   ripples.push({x:a.x+u*(b.x-a.x),y:a.y+u*(b.y-a.y),t0:performance.now(),c:s.color});
   showNote(f,s);
+}
+/* ---------- loop ---------- */
+const loop={state:'idle',t0:0,len:0,ev:[],last:-1,cyc:0};
+function recEvent(s,o){
+  const now=performance.now();
+  if(loop.state==='rec')loop.ev.push(Object.assign({t:now-loop.t0,sid:s.id},o));
+  else if(loop.state==='play'&&cfg.overdub){const el=now-loop.t0;loop.ev.push(Object.assign({t:el%loop.len,sid:s.id,cyc:Math.floor(el/loop.len)},o))}
+}
+function replay(e){
+  const s=strings.find(x=>x.id===e.sid);if(!s)return;
+  ensureAudio();play(s,e.f,e.p,e.amp);
+  const I=INST[s.inst],[a,b]=ends(s);
+  s.vib={t0:performance.now(),p:e.p,amp:e.amp,f:e.f,raw:e.f,s0:e.s0,s1:e.s1,u:e.u,who:'loop',dec:I.decay};
+  ripples.push({x:a.x+e.u*(b.x-a.x),y:a.y+e.u*(b.y-a.y),t0:performance.now(),c:s.color});
+}
+function fireRange(a,b){for(const e of loop.ev)if(e.t>a&&e.t<=b&&e.cyc!==loop.cyc)replay(e)}
+setInterval(()=>{
+  if(loop.state!=='play')return;
+  const el=performance.now()-loop.t0,cyc=Math.floor(el/loop.len),ph=el-cyc*loop.len;
+  if(cyc!==loop.cyc){fireRange(loop.last,loop.len+1);loop.last=-1;loop.cyc=cyc;for(const e of loop.ev)if(e.cyc!==undefined&&e.cyc<cyc)delete e.cyc}
+  fireRange(loop.last,ph);loop.last=ph;
+},8);
+function loopUi(){
+  const b=$('bLoop');b.classList.toggle('rec',loop.state==='rec');b.classList.toggle('play',loop.state==='play');
+  b.textContent={idle:'Gravar loop',rec:'● Fechar loop',play:'■ Parar loop',stop:'▶ Tocar loop'}[loop.state];
+  $('bLoopX').hidden=!(loop.ev.length&&loop.state!=='rec');
+}
+function loopClick(){
+  const now=performance.now();
+  if(loop.state==='idle'){loop.state='rec';loop.t0=now;loop.ev=[];setSt('Gravando: toque as cordas e aperte Fechar loop')}
+  else if(loop.state==='rec'){if(!loop.ev.length){loop.state='idle';setSt('Nada gravado')}else{loop.len=Math.max(300,now-loop.t0);loop.state='play';loop.t0=now;loop.last=-1;loop.cyc=0;setSt('Loop de '+(loop.len/1000).toFixed(1)+' s')}}
+  else if(loop.state==='play'){loop.state='stop'}
+  else{loop.state='play';loop.t0=now;loop.last=-1;loop.cyc=0}
+  loopUi();
 }
 function rebend(s){
   const v=s.vib;if(!v||!s.voice?.bend)return;
@@ -466,6 +505,8 @@ function syncBar(){
 $('mFis').onclick=()=>setMode('fis');$('mTra').onclick=()=>setMode('tra');
 $('bQ').onclick=()=>{if(cfg.scale==='off')cfg.scale=cfg.lastScale&&cfg.lastScale!=='off'?cfg.lastScale:'crom';else{cfg.lastScale=cfg.scale;cfg.scale='off'}syncBar();renderPanel();store()};
 $('bNew').onclick=()=>{arm=true;pre=null;hint();setSt(strings.length>=12?'Limite de 12 cordas.':'')};
+$('bLoop').onclick=loopClick;
+$('bLoopX').onclick=()=>{loop.state='idle';loop.ev=[];loopUi();setSt('Loop apagado')};
 $('bUndo').onclick=()=>{if(strings.length)removeString(strings[strings.length-1].id)};
 $('bInst').onclick=()=>setInst(IKEYS[(IKEYS.indexOf(cfg.inst)+1)%IKEYS.length]);
 $('bColor').onclick=()=>setColor(COLORS[(COLORS.indexOf(cfg.color)+1)%COLORS.length]);
@@ -481,6 +522,7 @@ $('root').innerHTML=NOTES.map((n,i)=>`<option value="${i}">${n}</option>`).join(
 $('scale').onchange=e=>{cfg.scale=e.target.value;if(cfg.scale!=='off')cfg.lastScale=cfg.scale;syncBar();store()};
 $('root').onchange=e=>{cfg.root=+e.target.value;store()};
 $('cAir').onchange=e=>{cfg.air=e.target.checked;store()};
+$('cOver').onchange=e=>{cfg.overdub=e.target.checked;store()};
 $('cSkel').onchange=e=>{cfg.skel=e.target.checked;store()};
 $('cAuto').onchange=e=>{cfg.autoload=e.target.checked;store()};
 $('dwell').oninput=e=>{cfg.dwell=+e.target.value;$('dwellO').textContent=(cfg.dwell/1000).toFixed(1)+' s';store()};
@@ -513,7 +555,7 @@ function renderPanel(){
   $('instChips').querySelectorAll('button').forEach(b=>b.onclick=()=>setInst(b.dataset.k));
   $('colorChips').innerHTML=COLORS.map(c=>`<button class="sw air" data-c="${c}" style="background:${c}" aria-pressed="${c===cfg.color}" aria-label="Cor ${c}"></button>`).join('');
   $('colorChips').querySelectorAll('button').forEach(b=>b.onclick=()=>setColor(b.dataset.c));
-  $('scale').value=cfg.scale;$('root').value=cfg.root;$('cAir').checked=cfg.air;$('cSkel').checked=cfg.skel;$('cAuto').checked=cfg.autoload;
+  $('scale').value=cfg.scale;$('root').value=cfg.root;$('cAir').checked=cfg.air;$('cSkel').checked=cfg.skel;$('cOver').checked=cfg.overdub;$('cAuto').checked=cfg.autoload;
   $('dwell').value=cfg.dwell;$('dwellO').textContent=(cfg.dwell/1000).toFixed(1)+' s';$('vol').value=cfg.vol;
   renderStr();renderSchemes();
 }
@@ -560,11 +602,13 @@ function draw(now){
   for(const s of strings)drawString(s,now);
   if(pre){ctx.setLineDash([10,10]);ctx.beginPath();ctx.moveTo(pre.a.x,pre.a.y);ctx.lineTo(pre.b.x,pre.b.y);ctx.lineWidth=3;
     ctx.strokeStyle=cfg.color;ctx.globalAlpha=len(pre.a,pre.b)>.15*minDim()?1:.35;ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1}
+  if(loop.state==='play'){const ph=((now-loop.t0)%loop.len)/loop.len;ctx.fillStyle='#7ee0c3';ctx.fillRect(0,0,W*ph,5)}
+  else if(loop.state==='rec'){ctx.fillStyle='rgba(192,18,42,'+(.5+.5*Math.sin(now/150))+')';ctx.fillRect(0,0,W,5)}
   ripples=ripples.filter(r=>now-r.t0<600);
   for(const r of ripples){const k=(now-r.t0)/600;ctx.beginPath();ctx.arc(r.x,r.y,8+40*k,0,7);ctx.lineWidth=3;ctx.strokeStyle=r.c;ctx.globalAlpha=1-k;ctx.stroke();ctx.globalAlpha=1}
 }
-function loop(now){if(S.input==='cam')camFrame(now);draw(now);requestAnimationFrame(loop)}
-requestAnimationFrame(loop);
+function frame(now){if(S.input==='cam')camFrame(now);draw(now);requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
 
 /* ---------- início ---------- */
 const boot=d=>{
@@ -574,7 +618,7 @@ const boot=d=>{
   if(strings.length){$('sub').textContent=strings.length+' corda(s) carregada(s)'}
 };
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data);
-window.__cordas={strings:()=>strings,addString,pluck,cfg};
+window.__cordas={strings:()=>strings,addString,pluck,cfg,loop};
 }
 </script>
 </body>
