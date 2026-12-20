@@ -19,6 +19,8 @@ button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 </head>
 <body>
 <style>
+#vid{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;background:#000}
+#vid.mir{transform:scaleX(-1)}
 #cv{position:fixed;inset:0;display:block}
 #hud{position:fixed;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 12px) 16px 10px;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;pointer-events:none;background:linear-gradient(var(--glass),transparent)}
 #note{font-size:44px;font-weight:800;line-height:1.05;letter-spacing:-.01em}
@@ -30,8 +32,8 @@ button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .seg button{min-height:38px;background:transparent}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 </style>
+<video id="vid" playsinline muted autoplay hidden></video>
 <canvas id="cv"></canvas>
-<video id="vid" playsinline muted hidden></video>
 <div id="hud"><div><div id="note">—</div><div id="sub">sem corda</div></div><div id="st"></div></div>
 <div id="hint"></div>
 <div id="bar" hidden>
@@ -87,6 +89,7 @@ function showNote(f){$('note').textContent=noteName(f);$('sub').textContent=f.to
 
 function hint(){
   let t='';
+  if(S.input==='cam'&&!hl){$('hint').textContent='Carregando o rastreamento das mãos…';return}
   if(!str&&!pre)t=S.input==='cam'?'Pinça com as duas mãos e afaste para esticar a corda':'Arraste o dedo (ou use dois dedos) para esticar a corda';
   else if(pre)t='Solte para fixar';
   else if(S.mode==='tra')t=S.input==='cam'?'Apoie o indicador de uma mão na corda e toque com a outra':(matchMedia('(pointer:fine)').matches?'Clique na corda para pôr o traste; passe o cursor através dela para tocar':'Segure um dedo na corda e deslize outro através dela');
@@ -165,6 +168,7 @@ class OE{constructor(mc=1.4,b=0.015,dc=1){this.mc=mc;this.b=b;this.dc=dc;this.y=
     const dt=Math.max(1e-3,(t-this.t)/1000);this.t=t;
     const dv=(v-this.y)/dt;this.dy+=this.al(this.dc,dt)*(dv-this.dy);
     this.y+=this.al(this.mc+this.b*Math.abs(this.dy),dt)*(v-this.y);return this.y}}
+const BONES=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[0,17],[17,18],[18,19],[19,20]];
 const filt={},F=k=>filt[k]||(filt[k]=new OE());
 const pinchState={},prevTip={},lastPluck={},fretCand={};
 let bothSince=0;
@@ -172,12 +176,17 @@ let bothSince=0;
 /* ---------- câmera + MediaPipe ---------- */
 function vrect(){const vw=vid.videoWidth||16,vh=vid.videoHeight||9,sc=Math.max(W/vw,H/vh),dw=vw*sc,dh=vh*sc;return{dw,dh,ox:(W-dw)/2,oy:(H-dh)/2}}
 function mapLm(l){const r=vrect();return{x:r.ox+(S.mirror?1-l.x:l.x)*r.dw,y:r.oy+l.y*r.dh}}
-let lastVT=-1;
+let lastVT=-1,detErr=0,frames=0,fpsT=0,fps=0,lastSeen=0,V=null,fsr=null,delegate='GPU';
+const MODEL='https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
+const opt=d=>({baseOptions:{modelAssetPath:MODEL,delegate:d},runningMode:'VIDEO',numHands:2,minHandDetectionConfidence:0.5,minHandPresenceConfidence:0.5,minTrackingConfidence:0.5});
+async function switchToCpu(){if(delegate==='CPU'||!V)return;delegate='CPU';const old=hl;hl=null;try{old?.close()}catch(e){}try{hl=await V.HandLandmarker.createFromOptions(fsr,opt('CPU'));detErr=0;setSt('Rastreamento no processador (mais lento)')}catch(e){setSt('Rastreamento falhou: '+(e?.message||e))}}
 function camFrame(now){
   if(!hl||vid.readyState<2||vid.currentTime===lastVT)return;
   lastVT=vid.currentTime;
-  let res;try{res=hl.detectForVideo(vid,now)}catch(e){return}
-  hands=[];
+  let res;
+  try{res=hl.detectForVideo(vid,now)}
+  catch(e){detErr++;if(detErr===3)switchToCpu();if(detErr>30)setSt('Erro no rastreamento: '+(e?.message||e));return}
+  frames++;hands=[];
   const hd=res.handedness||[],same=hd.length===2&&hd[0]?.[0]?.categoryName===hd[1]?.[0]?.categoryName;
   res.landmarks.forEach((lm,i)=>{
     const id=(hd[i]?.[0]?.categoryName||'H')+(same?i:'');
@@ -188,6 +197,7 @@ function camFrame(now){
     h.pm={x:(h.thumb.x+h.idx.x)/2,y:(h.thumb.y+h.idx.y)/2};
     hands.push(h);
   });
+  if(hands.length)lastSeen=now;
   handleHands(now);
 }
 function handleHands(now){
@@ -219,26 +229,26 @@ function handleHands(now){
 async function openCam(){
   if(stream)stream.getTracks().forEach(t=>t.stop());
   stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:S.facing,width:{ideal:1280},height:{ideal:720}},audio:false});
-  vid.srcObject=stream;await vid.play();S.mirror=S.facing==='user';
+  vid.srcObject=stream;vid.hidden=false;await vid.play();S.mirror=S.facing==='user';vid.classList.toggle('mir',S.mirror);
 }
 async function startCam(){
   ensureAudio();$('intro').hidden=true;$('bar').hidden=false;
   setSt('Abrindo a câmera…');
   try{if(!navigator.mediaDevices?.getUserMedia)throw 0;await openCam()}
   catch(e){setSt('Câmera bloqueada aqui. Modo toque ativo.');return startTouch(true)}
-  setSt('Carregando o rastreamento das mãos…');
+  S.input='cam';$('bFlip').hidden=false;hint();
+  setSt('Câmera ok. Baixando o modelo das mãos (uns 8 MB)…');
   try{
-    const V=await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs');
-    const fs=await V.FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
-    const opt=d=>({baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',delegate:d},runningMode:'VIDEO',numHands:2,minHandDetectionConfidence:0.6,minHandPresenceConfidence:0.5,minTrackingConfidence:0.5});
-    try{hl=await V.HandLandmarker.createFromOptions(fs,opt('GPU'))}catch(e){hl=await V.HandLandmarker.createFromOptions(fs,opt('CPU'))}
+    V=await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs');
+    fsr=await V.FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
+    try{hl=await V.HandLandmarker.createFromOptions(fsr,opt('GPU'))}catch(e){delegate='CPU';hl=await V.HandLandmarker.createFromOptions(fsr,opt('CPU'))}
   }catch(e){
-    if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;
-    setSt('Rastreamento das mãos não carregou. Modo toque ativo.');return startTouch(true);
+    if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;vid.hidden=true;
+    setSt('O modelo das mãos não carregou ('+(e?.message||e)+'). Modo toque ativo.');return startTouch(true);
   }
-  S.input='cam';$('bFlip').hidden=false;setSt('');hint();
+  lastSeen=performance.now();setSt('');hint();
 }
-function startTouch(keep){ensureAudio();$('intro').hidden=true;$('bar').hidden=false;S.input='touch';if(!keep)setSt('');hint()}
+function startTouch(keep){vid.hidden=true;ensureAudio();$('intro').hidden=true;$('bar').hidden=false;S.input='touch';if(!keep)setSt('');hint()}
 
 /* ---------- toque / mouse ---------- */
 const ptr=new Map();let stickyFret=false;
@@ -317,16 +327,18 @@ function drawString(now){
 }
 function draw(now){
   ctx.clearRect(0,0,W,H);
-  if(S.input==='cam'&&vid.readyState>=2){
-    const r=vrect();ctx.save();
-    if(S.mirror){ctx.translate(W,0);ctx.scale(-1,1)}
-    ctx.drawImage(vid,r.ox,r.oy,r.dw,r.dh);ctx.restore();
-    ctx.fillStyle='rgba(22,11,18,.35)';ctx.fillRect(0,0,W,H);
+  if(S.input==='cam'){
+    ctx.fillStyle='rgba(22,11,18,.25)';ctx.fillRect(0,0,W,H);
     for(const h of hands){
-      ctx.fillStyle='rgba(255,255,255,.55)';for(const p of h.pts){ctx.beginPath();ctx.arc(p.x,p.y,2.5,0,7);ctx.fill()}
-      ctx.beginPath();ctx.arc(h.pm.x,h.pm.y,h.pinch?13:8,0,7);ctx.fillStyle=h.pinch?'#ff5a5f':'rgba(255,90,95,.35)';ctx.fill();
-      ctx.beginPath();ctx.arc(h.idx.x,h.idx.y,6,0,7);ctx.fillStyle='#fff';ctx.fill();
+      ctx.lineWidth=3;ctx.strokeStyle='rgba(255,255,255,.75)';ctx.beginPath();
+      for(const [i,j] of BONES){ctx.moveTo(h.pts[i].x,h.pts[i].y);ctx.lineTo(h.pts[j].x,h.pts[j].y)}
+      ctx.stroke();
+      ctx.fillStyle='#fff';for(const p of h.pts){ctx.beginPath();ctx.arc(p.x,p.y,3.5,0,7);ctx.fill()}
+      ctx.beginPath();ctx.arc(h.pm.x,h.pm.y,h.pinch?14:9,0,7);ctx.fillStyle=h.pinch?'#ff5a5f':'rgba(255,90,95,.45)';ctx.fill();
+      ctx.beginPath();ctx.arc(h.idx.x,h.idx.y,8,0,7);ctx.lineWidth=3;ctx.strokeStyle='#ff5a5f';ctx.stroke();
     }
+    if(now-fpsT>1000){fps=frames;frames=0;fpsT=now;
+      if(hl){const miss=now-lastSeen>2500;$('st').textContent=(miss?'Não vejo suas mãos: mais luz e mãos inteiras na imagem · ':'Mãos: '+hands.length+' · ')+fps+' qps · '+delegate}}
   }else{
     ctx.fillStyle='#160b12';ctx.fillRect(0,0,W,H);
     ctx.fillStyle='rgba(255,255,255,.06)';for(let x=24;x<W;x+=48)for(let y=24;y<H;y+=48)ctx.fillRect(x,y,2,2);
