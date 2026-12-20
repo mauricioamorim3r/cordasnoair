@@ -121,6 +121,9 @@ dl{margin:0}dt{font-weight:600;margin-top:12px}dd{margin:2px 0 0;color:var(--mut
     <p class="small">Um esquema guarda as cordas (posição, cor, instrumento), a escala, o tom e o modo. Fica salvo só neste navegador, neste aparelho.</p>
     <div class="row"><input type="text" id="schName" placeholder="Nome do esquema" maxlength="40"><button id="schSave">Salvar</button></div>
     <div id="schList"></div>
+    <p class="lab">Compartilhar as cordas que estão na tela</p>
+    <div class="row"><button id="shareBtn" class="air">Copiar link</button><input type="text" id="shareUrl" readonly placeholder="O link aparece aqui" aria-label="Link do esquema"></div>
+    <p class="small">Quem abrir o link recebe as mesmas cordas, cores, instrumentos, escala e modo.</p>
     <label class="row"><input type="checkbox" id="cAuto">Ao abrir o app, voltar como estava da última vez</label>
   </section>
   <section>
@@ -139,6 +142,7 @@ dl{margin:0}dt{font-weight:600;margin-top:12px}dd{margin:2px 0 0;color:var(--mut
       <dt>Virar câmera</dt><dd>Alterna entre a câmera frontal (imagem espelhada) e a traseira.</dd>
       <dt>Ajustes</dt><dd>Abre este painel.</dd>
       <dt>Saída MIDI (Ajustes)</dt><dd>Manda cada nota tocada para um programa de música (como FL Studio, Ableton ou GarageBand) ou para um teclado, para usar os sons dele. Com um canal por corda, deslizar no traste também desliza a nota lá (até 2 semitons para cada lado, o padrão da maioria dos programas).</dd>
+      <dt>Copiar link (Ajustes)</dt><dd>Gera um link com as cordas que estão na tela. Quem abrir o link recebe as mesmas cordas, cores, instrumentos, escala e modo.</dd>
       <dt>Canto superior direito</dt><dd>Quantas mãos o app vê, quadros por segundo do rastreamento e se ele roda na placa de vídeo (GPU) ou no processador (CPU). Abaixo de 20 quadros por segundo o toque fica atrasado.</dd>
       <dt>Círculo vermelho entre polegar e indicador</dt><dd>Acende quando o app reconhece a pinça.</dd>
       <dt>Anel na ponta do indicador</dt><dd>É o dedo que toca as cordas. Sobre um botão, o anel enche: quando completa, o botão é acionado.</dd>
@@ -585,7 +589,25 @@ $('schSave').onclick=()=>{
   db.schemes[nm]={strings:serial(),scale:cfg.scale,root:cfg.root,mode:cfg.mode,ts:Date.now()};
   $('schName').value='';store();renderSchemes();setSt('Esquema "'+nm+'" salvo');
 };
-function loadScheme(nm){const sc=db.schemes[nm];if(!sc)return;strings.forEach(s=>{try{s.voice?.stop(ac.currentTime)}catch(e){}});deser(sc.strings);cfg.scale=sc.scale||'crom';cfg.root=sc.root||0;setMode(sc.mode||'fis');syncBar();renderPanel();store();hint();setSt('Esquema "'+nm+'" carregado');if(strings.length){const s=strings[strings.length-1],[a,b]=ends(s);showNote(quant(freqOfLen(len(a,b)))*2**INST[s.inst].oct,s)}}
+const BASE='https://mauricioamorim3r.github.io/cordasnoair/';
+function encodeScheme(){
+  const o={v:1,s:strings.map(x=>[+x.a.x.toFixed(3),+x.a.y.toFixed(3),+x.b.x.toFixed(3),+x.b.y.toFixed(3),IKEYS.indexOf(x.inst),COLORS.indexOf(x.color)]),c:cfg.scale,r:cfg.root,m:cfg.mode};
+  return btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+}
+function decodeScheme(code){
+  try{const o=JSON.parse(decodeURIComponent(escape(atob(code.replace(/-/g,'+').replace(/_/g,'/')))));
+    if(!o||!Array.isArray(o.s))return null;
+    const num=v=>typeof v==='number'&&isFinite(v)?Math.max(-.2,Math.min(1.2,v)):.5;
+    return{strings:o.s.slice(0,12).map(a=>({a:{x:num(a[0]),y:num(a[1])},b:{x:num(a[2]),y:num(a[3])},inst:IKEYS[a[4]]||'violao',color:COLORS[a[5]]||COLORS[0]})),scale:SCALES[o.c]?o.c:'crom',root:Math.max(0,Math.min(11,o.r|0)),mode:o.m==='tra'?'tra':'fis'};
+  }catch(e){return null}
+}
+function applyScheme(sc){strings.forEach(x=>{try{x.voice?.stop(ac.currentTime)}catch(e){}});deser(sc.strings);cfg.scale=sc.scale||'crom';cfg.root=sc.root||0;setMode(sc.mode||'fis');syncBar();if(!$('panel').hidden)renderPanel();store();hint()}
+$('shareBtn').onclick=async()=>{
+  if(!strings.length){$('shareUrl').value='';setSt('Crie ao menos uma corda para compartilhar');return}
+  const url=BASE+'#e'+encodeScheme();$('shareUrl').value=url;
+  try{await navigator.clipboard.writeText(url);setSt('Link copiado')}catch(e){$('shareUrl').focus();$('shareUrl').select();setSt('Selecione e copie o link no campo ao lado')}
+};
+function loadScheme(nm){const sc=db.schemes[nm];if(!sc)return;applyScheme(sc);setSt('Esquema "'+nm+'" carregado');if(strings.length){const s=strings[strings.length-1],[a,b]=ends(s);showNote(quant(freqOfLen(len(a,b)))*2**INST[s.inst].oct,s)}}
 function renderSchemes(){
   const names=Object.keys(db.schemes).sort((a,b)=>db.schemes[b].ts-db.schemes[a].ts);
   $('schList').innerHTML=names.length?names.map((n,i)=>`<div class="item"><span class="nm">${esc(n)} <span class="small">· ${db.schemes[n].strings.length} corda(s)</span></span><button class="air" data-load="${i}">Carregar</button><button class="ghost" data-del="${i}" aria-label="Apagar esquema">Apagar</button></div>`).join(''):'<p class="small">Nenhum esquema salvo ainda.</p>';
@@ -663,7 +685,9 @@ requestAnimationFrame(frame);
 
 /* ---------- início ---------- */
 const boot=d=>{
-  if(d&&d.cfg){Object.assign(cfg,d.cfg);deser(d.strings)}
+  const lk=location.hash.startsWith('#e')?decodeScheme(location.hash.slice(2)):null;
+  if(lk){applyScheme(lk);try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}setSt('Esquema recebido por link: '+lk.strings.length+' corda(s)')}
+  else if(d&&d.cfg){Object.assign(cfg,d.cfg);deser(d.strings)}
   else if(cfg.autoload&&db.session)deser(db.session);
   syncBar();hint();if(cfg.midiOn)midiInit();
   if(strings.length){$('sub').textContent=strings.length+' corda(s) carregada(s)'}
