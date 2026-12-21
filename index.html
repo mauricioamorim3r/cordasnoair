@@ -455,7 +455,7 @@ function loadNeck(type){
 }
 function layoutNeck(){
   if(!neck)return;const ns=neckStrings(),n=ns.length;if(!n)return;
-  const side=document.body.classList.contains('side')||innerWidth>=900,l=side?Math.min(.3,214/W):.04,r=1-l;
+  const side=document.body.classList.contains('side')||innerWidth>=900,l=side?Math.min(.32,268/W):.08,r=side?1-Math.min(.3,222/W):.97;
   const spx=n<=4?Math.max(30,Math.min(52,H*.045)):Math.max(24,Math.min(40,H*.034)),sp=spx/H,top=.52-(n-1)/2*sp;
   ns.forEach(x=>{const y=top+(n-1-x.nidx)*sp;x.a={x:l,y};x.b={x:r,y}});
 }
@@ -825,7 +825,7 @@ function drawString(s,now){
   let off=null;
   if(v){const t=(now-v.t0)/1000,T=Math.max(.6,Math.min(5,4*Math.sqrt(110/v.f)*v.dec)),env=Math.exp(-3*t/T);
     if(env<.01)s.vib=null;
-    else{const seg=(v.s1-v.s0)*L,A=Math.min(46,.09*seg)*v.amp*env,fv=5+Math.min(14,v.f/50),nrm=Math.max(.15,Math.abs(Math.sin(Math.PI*v.p)));
+    else{const seg=(v.s1-v.s0)*L,A=Math.min(s.tune!=null?neckSpacing()*.32:46,.09*seg)*v.amp*env,fv=5+Math.min(14,v.f/50),nrm=Math.max(.15,Math.abs(Math.sin(Math.PI*v.p)));
       off=x=>{if(x<v.s0||x>v.s1)return 0;const u=(x-v.s0)/(v.s1-v.s0);let y=0;for(let m=1;m<=6;m++)y+=Math.sin(m*Math.PI*v.p)/(m*m)*Math.sin(m*Math.PI*u)*Math.cos(2*Math.PI*m*fv*t);return A*y/nrm}}}
   const glow=Math.max(0,1-(now-s.flash)/700),isSel=s.id===sel&&strings.length>1;
   ctx.lineCap='round';
