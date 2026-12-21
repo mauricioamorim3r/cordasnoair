@@ -29,8 +29,19 @@ button.hit{transform:scale(1.12);background:var(--acc);color:#fff}
 #note{font-size:44px;font-weight:800;line-height:1.05}
 #sub{color:var(--mute);font-size:14px}
 #st{max-width:52%;text-align:right;color:var(--mute);font-size:14px}
-#hint{position:fixed;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 128px);text-align:center;font-size:15px;text-shadow:0 1px 6px #000;pointer-events:none}
+#hint{position:fixed;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 128px);z-index:1;text-align:center;font-size:15px;text-shadow:0 1px 6px #000;pointer-events:none}
 #bar{position:fixed;left:0;right:0;bottom:0;padding:10px 12px calc(env(safe-area-inset-bottom) + 10px);display:flex;flex-wrap:wrap;gap:8px;justify-content:center;background:linear-gradient(transparent,var(--glass) 30%)}
+#railL,#railR{display:contents}
+body.side #bar{display:contents}
+body.side #railL,body.side #railR{position:fixed;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:10px;padding:10px;background:var(--glass);border-radius:22px;max-height:86vh;overflow:auto}
+body.side #railL{left:calc(env(safe-area-inset-left) + 10px)}
+body.side #railR{right:calc(env(safe-area-inset-right) + 10px)}
+body.side #railL button,body.side #railR button{min-height:56px;width:150px;font-size:15px;line-height:1.2;padding:0 12px}
+body.side #hint{bottom:calc(env(safe-area-inset-bottom) + 24px)}
+body.side .seg{flex-direction:column;border-radius:20px}
+#lock{position:fixed;top:calc(env(safe-area-inset-top) + 12px);left:50%;transform:translateX(-50%);padding:8px 16px;border-radius:999px;font-size:15px;font-weight:600;pointer-events:none;white-space:nowrap}
+#lock.ed{background:var(--acc);color:#fff}
+#lock.pl{background:#7ee0c3;color:#160b12}
 .seg{display:flex;background:var(--sup);border-radius:999px;padding:3px;gap:3px}
 .seg button{min-height:40px;background:transparent}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
@@ -42,17 +53,22 @@ button.hit{transform:scale(1.12);background:var(--acc);color:#fff}
 <canvas id="cv"></canvas>
 <div id="hud"><div><div id="note">—</div><div id="sub">sem corda</div></div><div id="st"></div></div>
 <div id="hint"></div>
+<div id="lock" hidden></div>
 <div id="bar" hidden>
+ <div id="railL">
+  <button id="bEdit" class="air">Editar cordas</button>
   <div class="seg" role="group" aria-label="Modo"><button id="mFis" class="air" aria-pressed="true">Física</button><button id="mTra" class="air" aria-pressed="false">Traste</button></div>
   <button id="bQ" class="air" aria-pressed="true">Afinar</button>
-  <button id="bNew" class="air">Nova corda</button>
   <button id="bUndo" class="air">Desfazer</button>
+ </div>
+ <div id="railR">
   <button id="bLoop" class="air">Gravar loop</button>
   <button id="bLoopX" class="air" hidden>Apagar loop</button>
   <button id="bInst" class="air">Violão nylon</button>
   <button id="bColor" class="air"><i></i>Cor</button>
   <button id="bFlip" class="air" hidden>Virar câmera</button>
   <button id="bSet" class="air">Ajustes</button>
+ </div>
 </div>
 
 <style>
@@ -94,6 +110,12 @@ dl{margin:0}dt{font-weight:600;margin-top:12px}dd{margin:2px 0 0;color:var(--mut
     <p></p><button id="clearAll" class="ghost">Apagar todas</button>
   </section>
   <section>
+    <h3>Gestos</h3>
+    <p class="small">Segure o gesto até o anel amarelo no pulso completar. O texto ao lado da mão mostra o que vai acontecer. A pinça do polegar com o indicador continua sendo para criar cordas, arrastar pontas e apertar botões.</p>
+    <div id="gList"></div>
+    <label class="row"><input type="checkbox" id="cAutoLock">Travar as cordas sozinho depois de criar uma</label>
+  </section>
+  <section>
     <h3>Afinação</h3>
     <label>Escala<select id="scale"></select></label>
     <label>Tom (nota de base da escala)<select id="root"></select></label>
@@ -132,11 +154,13 @@ dl{margin:0}dt{font-weight:600;margin-top:12px}dd{margin:2px 0 0;color:var(--mut
   <section>
     <h3>O que é cada item</h3>
     <dl>
+      <dt>Editando / Tocando (selo no alto)</dt><dd>Vermelho, Editando: a pinça com as duas mãos cria cordas e a pinça numa ponta arrasta a corda; uma moldura vermelha marca a tela e as pontas ganham alças. Verde, Tocando: as cordas ficam travadas e só tocam. Troque com o botão Editar cordas / Travar cordas ou com o gesto de joinha segurado. Por padrão, criar uma corda trava a edição sozinho.</dd>
+      <dt>Gestos (Ajustes)</dt><dd>Joinha: editar/travar. Mão fechada: abafar o som. Paz: Física/Traste. Chifres: loop. Três dedos: próximo instrumento. Pinça polegar + médio: desfazer. Tudo pode ser trocado em Ajustes → Gestos.</dd>
       <dt>Física</dt><dd>Corda inteira vibra. O comprimento define a nota: corda longa é grave, curta é aguda. O lugar onde você toca muda só o timbre (perto da ponta soa mais brilhante, no meio mais redondo).</dd>
       <dt>Traste</dt><dd>Um dedo parado sobre a corda funciona como traste de violão: divide a corda, e só o pedaço onde você toca vibra. Pedaço curto, nota mais aguda. Com a câmera, apoie o indicador de uma mão e toque com a outra. No toque, segure um dedo na corda e deslize outro.</dd>
       <dt>Vibrato e deslize (modo Traste)</dt><dd>Depois de tocar, mova o dedo do traste ao longo da corda: a nota que está soando sobe ou desce junto. Balançar o dedo para os lados do ponto faz vibrato. Pôr o dedo do traste depois de tocar sobe a nota (como um ligado no violão); tirar o dedo volta a nota da corda solta. Em Ajustes dá para fazer o deslize andar em degraus da escala, como trastes de verdade.</dd>
       <dt>Afinar</dt><dd>Ligado: a nota é arredondada para a escala escolhida em Ajustes (por padrão, todos os semitons). Desligado: a nota segue o comprimento exato, com desafinações livres.</dd>
-      <dt>Nova corda</dt><dd>Prepara a criação de mais uma corda. Com a câmera, faça pinça com as duas mãos e afaste; solte para fixar. No toque, arraste o dedo. Cabem até 12 cordas.</dd>
+      <dt>Editar cordas / Travar cordas</dt><dd>Liga a edição para criar mais cordas ou ajustar as que existem, e trava de novo. Cabem até 12 cordas.</dd>
       <dt>Pontas da corda</dt><dd>Faça pinça numa ponta (ou arraste com o dedo, no toque) e mova: a corda muda de tamanho e a nota muda junto, até a que está soando.</dd>
       <dt>Gravar loop</dt><dd>Toque em Gravar loop, toque as cordas e aperte Fechar loop: o trecho passa a repetir. A barra verde no alto mostra onde o loop está. Com Sobrepor ligado em Ajustes, o que você toca com o loop rodando entra nele. Parar loop pausa; Tocar loop retoma; Apagar loop descarta.</dd>
       <dt>Desfazer</dt><dd>Apaga a última corda criada.</dd>
@@ -205,15 +229,15 @@ const SCALES={off:['Desligada (nota livre)',null],crom:['Cromática (todos os se
 const NOTES=['Dó','Dó♯','Ré','Ré♯','Mi','Fá','Fá♯','Sol','Sol♯','Lá','Lá♯','Si'];
 
 /* ---------- estado e gravação local ---------- */
-const DEF={mode:'fis',scale:'crom',lastScale:'crom',root:0,inst:'violao',color:COLORS[0],air:true,dwell:800,overdub:true,midiOn:false,midiName:'',midiPer:true,midiLocal:true,stepSlide:false,depth:false,depthRef:.12,skel:true,vol:.8,autoload:true};
+const DEF={mode:'fis',scale:'crom',lastScale:'crom',root:0,inst:'violao',color:COLORS[0],air:true,dwell:800,autoLock:true,gmap:{joinha:'edit',punho:'mute',paz:'mode',chifre:'loop',tres:'inst',pmid:'undo',aberta:'none'},overdub:true,midiOn:false,midiName:'',midiPer:true,midiLocal:true,stepSlide:false,depth:false,depthRef:.12,skel:true,vol:.8,autoload:true};
 const KEY='cordasnoair.v1';
 let db={};try{db=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){db={}}
 db.schemes=db.schemes||{};
 const cfg=Object.assign({},DEF,db.cfg||{});
-if(!INST[cfg.inst])cfg.inst='violao';if(!SCALES[cfg.scale])cfg.scale='crom';
+cfg.gmap=Object.assign({},DEF.gmap,cfg.gmap||{});if(!INST[cfg.inst])cfg.inst='violao';if(!SCALES[cfg.scale])cfg.scale='crom';
 let strings=[],sid=0,sel=0;
 const S={input:null,mirror:true,facing:'user'};
-let pre=null,arm=false,frets={},ripples=[],ac=null,hl=null,stream=null,hands=[];
+let pre=null,editing=true,frets={},ripples=[],ac=null,hl=null,stream=null,hands=[];
 const serial=()=>strings.map(s=>({a:s.a,b:s.b,color:s.color,inst:s.inst}));
 function deser(list){strings=(list||[]).filter(s=>s&&s.a&&s.b).slice(0,12).map(s=>({id:++sid,a:s.a,b:s.b,color:s.color||COLORS[0],inst:INST[s.inst]?s.inst:'violao',vib:null,flash:0,voice:null}));sel=strings.length?strings[strings.length-1].id:0;frets={}}
 function store(){db.cfg=cfg;db.session=serial();try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}snap()}
@@ -235,13 +259,15 @@ function quant(f){
 const setSt=t=>{$('st').textContent=t};
 const selStr=()=>strings.find(s=>s.id===sel);
 function showNote(f,s){$('note').textContent=noteName(f);$('sub').textContent=f.toFixed(1)+' Hz'+(s?' · '+INST[s.inst].n:'')}
+function setEdit(v){editing=!!v;if(!editing)pre=null;$('bEdit').textContent=editing?'Travar cordas':'Editar cordas';$('bEdit').setAttribute('aria-pressed',editing);
+  const L=$('lock');L.className=editing?'ed':'pl';L.textContent=editing?'Editando cordas':'Tocando · cordas travadas';hint()}
 function hint(){
   let t='';
   if(S.input==='cam'&&!hl)t='Carregando o rastreamento das mãos…';
   else if(pre)t='Solte para fixar a corda';
-  else if(!strings.length||arm)t=S.input==='cam'?'Pinça com as duas mãos e afaste para esticar uma corda':'Arraste o dedo para esticar uma corda';
+  else if(editing)t=S.input==='cam'?'Editando: pinça com as duas mãos cria uma corda; pinça numa ponta arrasta e afina':'Editando: arraste o dedo para criar uma corda; arraste uma ponta para afinar';
   else if(cfg.mode==='tra')t=S.input==='cam'?'Apoie o indicador de uma mão numa corda e toque com a outra':(matchMedia('(pointer:fine)').matches?'Clique numa corda para pôr o traste; passe o cursor através dela para tocar':'Segure um dedo numa corda e deslize outro através dela');
-  else t=S.input==='cam'?'Passe o indicador pelas cordas. Pinça numa ponta arrasta e afina a corda':'Deslize o dedo pelas cordas. Arraste uma ponta para afinar';
+  else t=S.input==='cam'?'Passe o indicador pelas cordas. Joinha segurado destrava a edição':'Deslize o dedo pelas cordas';
   $('hint').textContent=t;
 }
 
@@ -307,10 +333,10 @@ function addString(a,b){
   if(strings.length>=12){setSt('Limite de 12 cordas. Use Desfazer ou apague em Ajustes.');pre=null;hint();return}
   const s={id:++sid,a:NR(a),b:NR(b),color:cfg.color,inst:cfg.inst,vib:null,flash:performance.now(),voice:null};
   if(s.a.x>s.b.x){const t=s.a;s.a=s.b;s.b=t}
-  strings.push(s);sel=s.id;pre=null;arm=false;
+  strings.push(s);sel=s.id;pre=null;if(cfg.autoLock)setEdit(false);
   showNote(quant(freqOfLen(len(a,b))),s);store();renderStr();hint();
 }
-function removeString(id){const s=strings.find(x=>x.id===id);if(s?.voice)try{s.voice.stop(ac.currentTime)}catch(e){}strings=strings.filter(x=>x.id!==id);for(const k in frets)if(frets[k].sid===id)delete frets[k];if(sel===id)sel=strings.length?strings[strings.length-1].id:0;store();renderStr();hint();if(!strings.length){$('note').textContent='—';$('sub').textContent='sem corda'}}
+function removeString(id){const s=strings.find(x=>x.id===id);if(s?.voice)try{s.voice.stop(ac.currentTime)}catch(e){}strings=strings.filter(x=>x.id!==id);for(const k in frets)if(frets[k].sid===id)delete frets[k];if(sel===id)sel=strings.length?strings[strings.length-1].id:0;store();renderStr();hint();if(!strings.length){$('note').textContent='—';$('sub').textContent='sem corda';setEdit(true)}}
 function spanFor(s,u,who){
   let s0=0,s1=1;
   if(cfg.mode==='tra')for(const k in frets){const fr=frets[k];if(fr.sid!==s.id||k===who)continue;if(fr.u<u&&fr.u>s0)s0=fr.u;if(fr.u>u&&fr.u<s1)s1=fr.u}
@@ -418,6 +444,49 @@ const pinchState={},pinchPrev={},grabs={},prevTip={},lastPluck={},fretCand={},ai
 let bothSince=0,calib=null;
 const BONES=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[0,17],[17,18],[18,19],[19,20]];
 
+/* ---------- gestos ---------- */
+const GEST={joinha:{n:'Joinha (polegar para cima)',hold:700},punho:{n:'Mão fechada',hold:350},paz:{n:'Paz (indicador e médio)',hold:700},chifre:{n:'Chifres (indicador e mínimo)',hold:700},tres:{n:'Três dedos (indicador, médio, anelar)',hold:700},pmid:{n:'Pinça polegar + médio',hold:400},aberta:{n:'Mão aberta parada',hold:1000}};
+const ACTIONS={none:'Nada',edit:'Editar / travar cordas',mute:'Abafar todas as cordas',mode:'Alternar Física / Traste',loop:'Loop: gravar, fechar, parar',undo:'Desfazer a última corda',inst:'Próximo instrumento',color:'Próxima cor',quant:'Ligar / desligar Afinar',settings:'Abrir / fechar Ajustes',flip:'Virar câmera'};
+const ext=(P,t,p)=>len(P[0],P[t])>len(P[0],P[p])*1.12;
+function classify(h){
+  const P=h.pts,sz=len(P[0],P[9])||1;
+  const I=ext(P,8,6),M=ext(P,12,10),Rr=ext(P,16,14),K=ext(P,20,18);
+  const T=len(P[4],P[5])/sz>.75&&len(P[0],P[4])>len(P[0],P[3]);
+  const pIdx=len(P[4],P[8])/sz<.4,pMid=len(P[4],P[12])/sz<.33;
+  if(pMid&&!pIdx&&I)return'pmid';
+  if(T&&!I&&!M&&!Rr&&!K&&P[4].y<P[5].y-sz*.3)return'joinha';
+  if(!I&&!M&&!Rr&&!K&&!T)return'punho';
+  if(I&&M&&!Rr&&!K)return'paz';
+  if(I&&!M&&!Rr&&K)return'chifre';
+  if(I&&M&&Rr&&!K)return'tres';
+  if(I&&M&&Rr&&K&&T)return'aberta';
+  return null;
+}
+const gst={};let gFlash=null;
+function doAction(a){
+  if(a==='edit')$('bEdit').click();
+  else if(a==='mute'){strings.forEach(x=>{try{x.voice?.stop(ac.currentTime)}catch(e){}x.voice=null;x.vib=null});midiPanic()}
+  else if(a==='mode')setMode(cfg.mode==='fis'?'tra':'fis');
+  else if(a==='loop')loopClick();
+  else if(a==='undo')$('bUndo').click();
+  else if(a==='inst')$('bInst').click();
+  else if(a==='color')$('bColor').click();
+  else if(a==='quant')$('bQ').click();
+  else if(a==='settings')$('panel').hidden?$('bSet').click():$('pClose').click();
+  else if(a==='flip')$('bFlip').click();
+}
+function gestureFrame(now){
+  for(const h of hands){
+    const g=h.pinch||h.airEl||grabs[h.id]?null:classify(h);
+    const st=gst[h.id]||(gst[h.id]={g:null,t0:0,done:false});
+    if(g!==st.g){st.g=g;st.t0=now;st.done=false}
+    h.gest=g;h.gprog=0;const act=g&&cfg.gmap[g];
+    if(act&&act!=='none'&&!st.done){
+      if(now-st.t0>=GEST[g].hold){st.done=true;doAction(act);gFlash={t:now,txt:ACTIONS[act],x:h.w.x,y:h.w.y}}
+      else h.gprog=(now-st.t0)/GEST[g].hold;
+    }
+  }
+}
 /* ---------- câmera + MediaPipe ---------- */
 function vrect(){const vw=vid.videoWidth||16,vh=vid.videoHeight||9,sc=Math.max(W/vw,H/vh),dw=vw*sc,dh=vh*sc;return{dw,dh,ox:(W-dw)/2,oy:(H-dh)/2}}
 function mapLm(l){const r=vrect();return{x:r.ox+(S.mirror?1-l.x:l.x)*r.dw,y:r.oy+l.y*r.dh}}
@@ -444,7 +513,7 @@ function camFrame(now){
   });
   if(calib&&now>=calib.until){if(calib.n){cfg.depthRef=calib.sum/calib.n;store();setSt('Distância calibrada')}else setSt('Não vi a mão durante a calibração');calib=null}
   if(hands.length)lastSeen=now;
-  airFrame(now);handleHands(now);
+  airFrame(now);gestureFrame(now);handleHands(now);
 }
 function airFrame(now){
   for(const h of hands){
@@ -463,22 +532,22 @@ function handleHands(now){
   let released=false;
   for(const h of hands){
     const was=pinchPrev[h.id];pinchPrev[h.id]=h.pinch;
-    if(h.pinch&&!was&&!h.airEl&&!pre&&$('panel').hidden){const e=nearestEnd(h.pm,45);if(e)grabs[h.id]=e}
+    if(editing&&h.pinch&&!was&&!h.airEl&&!pre&&$('panel').hidden){const e=nearestEnd(h.pm,45);if(e)grabs[h.id]=e}
     if(!h.pinch&&grabs[h.id]){delete grabs[h.id];released=true}
     if(grabs[h.id]&&!dragEnd(grabs[h.id],h.pm))delete grabs[h.id];
   }
   for(const k in grabs)if(!hands.some(h=>h.id===k)){delete grabs[k];released=true}
   if(released)store();
   const pin=hands.filter(h=>h.pinch&&!h.airEl&&!grabs[h.id]);
-  if(pin.length===2){
+  if(pin.length===2&&editing){
     bothSince=bothSince||now;
-    if(!pre&&now-bothSince>(strings.length&&!arm?250:0)){pre={a:pin[0].pm,b:pin[1].pm};hint()}
+    if(!pre&&now-bothSince>150){pre={a:pin[0].pm,b:pin[1].pm};hint()}
     if(pre){pre.a=pin[0].pm;pre.b=pin[1].pm;showNote(quant(freqOfLen(len(pre.a,pre.b)))*2**INST[cfg.inst].oct)}
   }else{bothSince=0;if(pre)addString(pre.a,pre.b)}
   if(pre||!strings.length||$('panel').hidden===false)return;
   for(const h of hands){
     const tip=h.idx,pv=prevTip[h.id];prevTip[h.id]={x:tip.x,y:tip.y,t:now};
-    if(h.pinch||h.airEl)continue;
+    if(h.pinch||h.airEl||(h.gest&&h.gest!=='aberta'&&cfg.gmap[h.gest]!=='none'))continue;
     const sp=pv?len(pv,tip)/Math.max(1,now-pv.t)*1000:0;
     if(cfg.mode==='tra'){
       const near=nearest(tip,30),mine=frets[h.id];
@@ -497,10 +566,10 @@ async function openCam(){
   vid.srcObject=stream;vid.hidden=false;await vid.play();S.mirror=S.facing==='user';vid.classList.toggle('mir',S.mirror);
 }
 async function startCam(){
-  ensureAudio();$('intro').hidden=true;$('bar').hidden=false;setSt('Abrindo a câmera…');
+  ensureAudio();$('intro').hidden=true;$('bar').hidden=false;$('lock').hidden=false;setEdit(!strings.length);setSt('Abrindo a câmera…');
   try{if(!navigator.mediaDevices?.getUserMedia)throw 0;await openCam()}
   catch(e){setSt('Câmera bloqueada aqui. Modo toque ativo.');return startTouch(true)}
-  S.input='cam';$('bFlip').hidden=false;hint();setSt('Câmera ok. Baixando o modelo das mãos (uns 8 MB)…');
+  S.input='cam';$('bFlip').hidden=false;sideUi();hint();setSt('Câmera ok. Baixando o modelo das mãos (uns 8 MB)…');
   try{
     V=await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs');
     fsr=await V.FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
@@ -511,7 +580,9 @@ async function startCam(){
   }
   lastSeen=performance.now();setSt('');hint();
 }
-function startTouch(keep){vid.hidden=true;ensureAudio();$('intro').hidden=true;$('bar').hidden=false;S.input='touch';if(!keep)setSt('');hint()}
+function sideUi(){document.body.classList.toggle('side',S.input==='cam'||innerWidth>=900)}
+addEventListener('resize',sideUi);
+function startTouch(keep){vid.hidden=true;ensureAudio();$('intro').hidden=true;$('bar').hidden=false;$('lock').hidden=false;S.input='touch';sideUi();setEdit(!strings.length||editing&&!strings.length);if(!keep)setSt('');hint()}
 
 /* ---------- toque / mouse ---------- */
 const ptr=new Map();
@@ -519,8 +590,8 @@ cv.addEventListener('pointerdown',e=>{
   if(S.input!=='touch')return;ensureAudio();
   const p={x:e.clientX,y:e.clientY,t:performance.now()};ptr.set(e.pointerId,p);
   try{cv.setPointerCapture(e.pointerId)}catch(_){}
-  if(!strings.length||arm){const ps=[...ptr.values()];pre=ps.length>=2?{a:{x:ps[0].x,y:ps[0].y},b:{x:ps[1].x,y:ps[1].y}}:{a:{x:p.x,y:p.y},b:{x:p.x,y:p.y}};hint();return}
-  const ge=nearestEnd(p,e.pointerType==='mouse'?16:26);if(ge){p.grab=ge;return}
+  if(editing){const ps=[...ptr.values()];pre=ps.length>=2?{a:{x:ps[0].x,y:ps[0].y},b:{x:ps[1].x,y:ps[1].y}}:{a:{x:p.x,y:p.y},b:{x:p.x,y:p.y}};hint();return}
+  if(editing){const ge=nearestEnd(p,e.pointerType==='mouse'?16:26);if(ge){p.grab=ge;return}}
   if(cfg.mode==='tra'){
     const near=nearest(p,34);
     if(e.pointerType==='mouse'){if(near){frets.m={sid:near.s.id,u:near.pr.u};rebend(near.s)}else delFret('m')}
@@ -560,7 +631,7 @@ function syncBar(){
 }
 $('mFis').onclick=()=>setMode('fis');$('mTra').onclick=()=>setMode('tra');
 $('bQ').onclick=()=>{if(cfg.scale==='off')cfg.scale=cfg.lastScale&&cfg.lastScale!=='off'?cfg.lastScale:'crom';else{cfg.lastScale=cfg.scale;cfg.scale='off'}syncBar();renderPanel();store()};
-$('bNew').onclick=()=>{arm=true;pre=null;hint();setSt(strings.length>=12?'Limite de 12 cordas.':'')};
+$('bEdit').onclick=()=>{setEdit(!editing);if(editing&&strings.length>=12)setSt('Limite de 12 cordas: dá para ajustar, não criar.')};
 $('bLoop').onclick=loopClick;
 $('bLoopX').onclick=()=>{loop.state='idle';loop.ev=[];loopUi();setSt('Loop apagado')};
 $('bUndo').onclick=()=>{if(strings.length)removeString(strings[strings.length-1].id)};
@@ -632,7 +703,13 @@ function renderStr(){
   $('strList').querySelectorAll('[data-i]').forEach(x=>x.onchange=()=>{const s=S2(x.dataset.i);s.inst=x.value;sel=s.id;store();renderStr()});
   $('strList').querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>removeString(+b.dataset.x));
 }
+function renderGestures(){
+  $('gList').innerHTML=Object.keys(GEST).map(g=>`<label>${GEST[g].n}<select data-g="${g}">${Object.keys(ACTIONS).map(a=>`<option value="${a}"${cfg.gmap[g]===a?' selected':''}>${ACTIONS[a]}</option>`).join('')}</select></label>`).join('');
+  $('gList').querySelectorAll('select').forEach(x=>x.onchange=()=>{cfg.gmap[x.dataset.g]=x.value;store()});
+}
+$('cAutoLock').onchange=e=>{cfg.autoLock=e.target.checked;store()};
 function renderPanel(){
+  renderGestures();$('cAutoLock').checked=cfg.autoLock;
   $('instChips').innerHTML=IKEYS.map(k=>`<button class="air" data-k="${k}" aria-pressed="${k===cfg.inst}">${INST[k].n}</button>`).join('');
   $('instChips').querySelectorAll('button').forEach(b=>b.onclick=()=>setInst(b.dataset.k));
   $('colorChips').innerHTML=COLORS.map(c=>`<button class="sw air" data-c="${c}" style="background:${c}" aria-pressed="${c===cfg.color}" aria-label="Cor ${c}"></button>`).join('');
@@ -659,7 +736,7 @@ function drawString(s,now){
   }
   ctx.globalAlpha=1;
   const held=Object.values(grabs).concat([...ptr.values()].map(q=>q.grab).filter(Boolean)).filter(g=>g.sid===s.id).map(g=>g.end);
-  for(const[e,p] of [['a',a],['b',b]]){ctx.beginPath();ctx.arc(p.x,p.y,held.includes(e)?16:9,0,7);ctx.fillStyle=s.color;ctx.fill();ctx.lineWidth=2;ctx.strokeStyle='rgba(0,0,0,.5)';ctx.stroke()}
+  for(const[e,p] of [['a',a],['b',b]]){if(editing){ctx.beginPath();ctx.arc(p.x,p.y,20,0,7);ctx.lineWidth=2;ctx.strokeStyle='rgba(255,255,255,.8)';ctx.setLineDash([4,4]);ctx.stroke();ctx.setLineDash([])}ctx.beginPath();ctx.arc(p.x,p.y,held.includes(e)?16:editing?11:6,0,7);ctx.fillStyle=s.color;ctx.fill();ctx.lineWidth=2;ctx.strokeStyle='rgba(0,0,0,.5)';ctx.stroke()}
   for(const k in frets){const fr=frets[k];if(fr.sid!==s.id)continue;const px=a.x+fr.u*(b.x-a.x),py=a.y+fr.u*(b.y-a.y);
     ctx.beginPath();ctx.moveTo(px-nx*22,py-ny*22);ctx.lineTo(px+nx*22,py+ny*22);ctx.lineWidth=4;ctx.strokeStyle='#fff';ctx.stroke()}
 }
@@ -674,6 +751,8 @@ function draw(now){
       ctx.beginPath();ctx.arc(h.pm.x,h.pm.y,h.pinch?14:9,0,7);ctx.fillStyle=h.pinch?'#ff5a5f':'rgba(255,90,95,.45)';ctx.fill();
       ctx.beginPath();ctx.arc(h.idx.x,h.idx.y,10,0,7);ctx.lineWidth=3;ctx.strokeStyle='rgba(255,90,95,.6)';ctx.stroke();
       if(cfg.depth){const k=Math.min(1,h.g/1.8);ctx.beginPath();ctx.arc(h.w.x,h.w.y,22,Math.PI*.75,Math.PI*.75+Math.PI*1.5*k);ctx.lineWidth=6;ctx.strokeStyle=h.g>1.2?'#ff5a5f':h.g<.7?'#6fa8ff':'#7ee0c3';ctx.stroke()}
+      if(h.gprog>0){ctx.beginPath();ctx.arc(h.w.x,h.w.y,30,-Math.PI/2,-Math.PI/2+h.gprog*2*Math.PI);ctx.lineWidth=7;ctx.strokeStyle='#ffe066';ctx.stroke();
+        ctx.font='600 15px Sora,sans-serif';ctx.textAlign='center';const tx=GEST[h.gest].n+' → '+ACTIONS[cfg.gmap[h.gest]];ctx.lineWidth=4;ctx.strokeStyle='rgba(0,0,0,.7)';ctx.strokeText(tx,h.w.x,h.w.y+52);ctx.fillStyle='#fff';ctx.fillText(tx,h.w.x,h.w.y+52)}
       if(h.air>0){ctx.beginPath();ctx.arc(h.idx.x,h.idx.y,16,-Math.PI/2,-Math.PI/2+h.air*2*Math.PI);ctx.lineWidth=5;ctx.strokeStyle='#fff';ctx.stroke()}
     }
     if(now-fpsT>1000){fps=frames;frames=0;fpsT=now;
@@ -682,11 +761,13 @@ function draw(now){
     ctx.fillStyle='#160b12';ctx.fillRect(0,0,W,H);
     ctx.fillStyle='rgba(255,255,255,.06)';for(let x=24;x<W;x+=48)for(let y=24;y<H;y+=48)ctx.fillRect(x,y,2,2);
   }
+  if(editing&&S.input){ctx.strokeStyle='rgba(255,90,95,.85)';ctx.lineWidth=6;ctx.strokeRect(3,3,W-6,H-6)}
   for(const s of strings)drawString(s,now);
   if(pre){ctx.setLineDash([10,10]);ctx.beginPath();ctx.moveTo(pre.a.x,pre.a.y);ctx.lineTo(pre.b.x,pre.b.y);ctx.lineWidth=3;
     ctx.strokeStyle=cfg.color;ctx.globalAlpha=len(pre.a,pre.b)>.15*minDim()?1:.35;ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1}
   if(loop.state==='play'){const ph=((now-loop.t0)%loop.len)/loop.len;ctx.fillStyle='#7ee0c3';ctx.fillRect(0,0,W*ph,5)}
   else if(loop.state==='rec'){ctx.fillStyle='rgba(192,18,42,'+(.5+.5*Math.sin(now/150))+')';ctx.fillRect(0,0,W,5)}
+  if(gFlash&&now-gFlash.t<1200){ctx.font='800 22px Sora,sans-serif';ctx.textAlign='center';ctx.globalAlpha=1-(now-gFlash.t)/1200;ctx.lineWidth=5;ctx.strokeStyle='rgba(0,0,0,.7)';ctx.strokeText(gFlash.txt,gFlash.x,gFlash.y-40);ctx.fillStyle='#ffe066';ctx.fillText(gFlash.txt,gFlash.x,gFlash.y-40);ctx.globalAlpha=1}
   ripples=ripples.filter(r=>now-r.t0<600);
   for(const r of ripples){const k=(now-r.t0)/600;ctx.beginPath();ctx.arc(r.x,r.y,8+40*k,0,7);ctx.lineWidth=3;ctx.strokeStyle=r.c;ctx.globalAlpha=1-k;ctx.stroke();ctx.globalAlpha=1}
 }
@@ -703,7 +784,7 @@ const boot=d=>{
   if(strings.length){$('sub').textContent=strings.length+' corda(s) carregada(s)'}
 };
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data);
-window.__cordas={strings:()=>strings,addString,pluck,cfg,loop,midi:()=>({acc:!!midiAcc,out:mOut?.name||null,notes:Object.keys(mNote).length})};
+window.__cordas={classify,doAction,setEdit,editing:()=>editing,strings:()=>strings,addString,pluck,cfg,loop,midi:()=>({acc:!!midiAcc,out:mOut?.name||null,notes:Object.keys(mNote).length})};
 }
 </script>
 </body>
