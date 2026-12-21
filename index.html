@@ -5,6 +5,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Corda no ar</title>
 <meta name="claude:search" content="Instrumento de realidade aumentada: a câmera rastreia as mãos, uma pinça com as duas mãos estica cordas virtuais no ar e o dedo indicador as dedilha, com som de corda por síntese Karplus-Strong. Várias cordas com cor e instrumento próprios (violão, harpa, baixo, cavaquinho, cítara, sintetizador), escalas, modo traste, botões acionados com o dedo no ar e esquemas salvos no aparelho. Sem câmera, funciona com toque na tela. Lembra uma harpa ou um violão de ar.">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#160b12">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -212,6 +217,8 @@ dl{margin:0}dt{font-weight:600;margin-top:12px}dd{margin:2px 0 0;color:var(--mut
     <li>Para apertar um botão sem tocar na tela, aponte o indicador para ele e espere o anel encher, ou faça pinça sobre ele.</li>
   </ol>
   <div class="go"><button id="bCam">Usar câmera e mãos</button><button id="bTouch">Usar toque na tela</button></div>
+  <div class="go" style="margin-top:10px"><button id="bInstall" hidden>Instalar como app</button></div>
+  <p id="iosTip" class="small" hidden style="margin-top:10px;color:var(--mute);font-size:13px">No iPhone: toque em Compartilhar e depois em “Adicionar à Tela de Início” para instalar.</p>
   <small>A câmera só abre com a página aberta direto no navegador, pelo link https. Dentro do app do Claude, use o toque.</small>
 </div></div>
 
@@ -908,6 +915,12 @@ function draw(now){
 function frame(now){if(S.input==='cam')camFrame(now);draw(now);requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
 
+/* ---------- instalar como app ---------- */
+let instEv=null;
+if('serviceWorker' in navigator&&location.hostname.endsWith('github.io'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;$('bInstall').hidden=false});
+$('bInstall').onclick=async()=>{if(!instEv)return;instEv.prompt();try{await instEv.userChoice}catch(e){}instEv=null;$('bInstall').hidden=true};
+if(/iPhone|iPad|iPod/.test(navigator.userAgent)&&!navigator.standalone&&location.hostname.endsWith('github.io'))$('iosTip').hidden=false;
 /* ---------- início ---------- */
 const boot=d=>{
   const lk=location.hash.startsWith('#e')?decodeScheme(location.hash.slice(2)):null;

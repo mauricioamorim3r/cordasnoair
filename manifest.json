@@ -1,0 +1,16 @@
+{
+  "name": "Corda no ar",
+  "short_name": "Corda no ar",
+  "description": "Cordas virtuais no ar: estique com as mãos e toque pela câmera.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#160b12",
+  "theme_color": "#160b12",
+  "lang": "pt-BR",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+  ]
+}
