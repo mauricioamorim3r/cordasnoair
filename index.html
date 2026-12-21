@@ -135,6 +135,7 @@ dl{margin:0}dt{font-weight:600;margin-top:12px}dd{margin:2px 0 0;color:var(--mut
     <h3>Controle</h3>
     <label class="row"><input type="checkbox" id="cAir">Botões no ar: aponte o indicador para um botão e espere, ou faça pinça sobre ele</label>
     <label>Tempo para acionar no ar: <output id="dwellO"></output><input type="range" id="dwell" min="400" max="1600" step="100"></label>
+    <label class="row"><input type="checkbox" id="cMulti">Tocar com vários dedos: polegar, indicador, médio e anelar dedilham as cordas</label>
     <label class="row"><input type="checkbox" id="cDepth">Força pela distância: mão mais perto da câmera toca mais forte, mais longe toca mais fraco</label>
     <div class="row"><button id="calBtn" class="air ghost">Calibrar distância</button><span class="small">Deixe a mão na distância de costume e toque aqui.</span></div>
     <label class="row"><input type="checkbox" id="cStep">Traste: deslizar em degraus da escala (desligado = deslize contínuo, com vibrato)</label>
@@ -171,7 +172,7 @@ dl{margin:0}dt{font-weight:600;margin-top:12px}dd{margin:2px 0 0;color:var(--mut
       <dt>Traste</dt><dd>Um dedo parado sobre a corda funciona como traste de violão: divide a corda, e só o pedaço onde você toca vibra. Pedaço curto, nota mais aguda. Com a câmera, apoie o indicador de uma mão e toque com a outra. No toque, segure um dedo na corda e deslize outro.</dd>
       <dt>Vibrato e deslize (modo Traste)</dt><dd>Depois de tocar, mova o dedo do traste ao longo da corda: a nota que está soando sobe ou desce junto. Balançar o dedo para os lados do ponto faz vibrato. Pôr o dedo do traste depois de tocar sobe a nota (como um ligado no violão); tirar o dedo volta a nota da corda solta. Em Ajustes dá para fazer o deslize andar em degraus da escala, como trastes de verdade.</dd>
       <dt>Afinar: ligado / desligado</dt><dd>Não é um afinador de instrumento. Numa corda livre, a nota vem do comprimento que você esticou, e quase nunca cai exatamente numa nota musical. Ligado, o app arredonda para a nota mais próxima da escala escolhida em Ajustes (por padrão, todas as 12 notas), e tudo soa afinado. Escolha uma escala, como a pentatônica, e qualquer corda que você tocar combina com as outras. Desligado, você ouve o comprimento exato, com notas entre as notas. Nos braços prontos não faz diferença, porque eles já vêm afinados.</dd>
-      <dt>Braços prontos (Ajustes)</dt><dd>Violão, guitarra, contrabaixo e cavaquinho já afinados. A parte marrom é o braço, com trastes numerados: encoste as pontas dos dedos de uma mão nas cordas para fazer notas e acordes. A parte clara à direita é onde a outra mão passa para tocar. A faixa de acordes no alto faz o acorde sozinho: aponte para C, G, Am…, depois só passe a mão nas cordas. Livre volta a usar só os seus dedos.</dd>
+      <dt>Braços prontos (Ajustes)</dt><dd>Violão, guitarra, contrabaixo e cavaquinho já afinados. A parte marrom é o braço, com trastes numerados: encoste as pontas dos dedos de uma mão nas cordas para fazer notas e acordes. A parte clara à direita é onde a outra mão passa para tocar. Na faixa de acordes no alto, escolha C, G, Am…: o desenho do acorde aparece no braço. Os números dizem qual dedo vai em cada lugar (1 indicador, 2 médio, 3 anelar, 4 mínimo); o círculo fica verde quando o dedo está certo. Com \"Som: seus dedos\", sai o que seus dedos fazem; com \"Som: automático\", o acorde soa mesmo sem os dedos. Livre tira o desenho.</dd>
       <dt>Editar cordas / Travar cordas</dt><dd>Liga a edição para criar mais cordas ou ajustar as que existem, e trava de novo. Cabem até 12 cordas.</dd>
       <dt>Pontas da corda</dt><dd>Faça pinça numa ponta (ou arraste com o dedo, no toque) e mova: a corda muda de tamanho e a nota muda junto, até a que está soando.</dd>
       <dt>Gravar loop</dt><dd>Toque em Gravar loop, toque as cordas e aperte Fechar loop: o trecho passa a repetir. A barra verde no alto mostra onde o loop está. Com Sobrepor ligado em Ajustes, o que você toca com o loop rodando entra nele. Parar loop pausa; Tocar loop retoma; Apagar loop descarta.</dd>
@@ -242,7 +243,7 @@ const SCALES={off:['Desligada (nota livre)',null],crom:['Cromática (todos os se
 const NOTES=['Dó','Dó♯','Ré','Ré♯','Mi','Fá','Fá♯','Sol','Sol♯','Lá','Lá♯','Si'];
 
 /* ---------- estado e gravação local ---------- */
-const DEF={mode:'fis',scale:'crom',lastScale:'crom',root:0,inst:'violao',color:COLORS[0],air:true,dwell:800,autoLock:true,gmap:{joinha:'edit',punho:'mute',paz:'mode',chifre:'loop',tres:'inst',pmid:'undo',aberta:'none'},overdub:true,midiOn:false,midiName:'',midiPer:true,midiLocal:true,stepSlide:false,depth:false,depthRef:.12,skel:true,vol:.8,autoload:true};
+const DEF={mode:'fis',scale:'crom',lastScale:'crom',root:0,inst:'violao',color:COLORS[0],air:true,dwell:800,autoLock:true,multi:true,chordAuto:false,gmap:{joinha:'edit',punho:'mute',paz:'mode',chifre:'loop',tres:'inst',pmid:'undo',aberta:'none'},overdub:true,midiOn:false,midiName:'',midiPer:true,midiLocal:true,stepSlide:false,depth:false,depthRef:.12,skel:true,vol:.8,autoload:true};
 const KEY='cordasnoair.v1';
 let db={};try{db=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){db={}}
 db.schemes=db.schemes||{};
@@ -409,6 +410,7 @@ async function midiInit(){
 /* ---------- braços prontos e acordes ---------- */
 const NECKS={violao:{n:'Violão',inst:'violao',tune:[40,45,50,55,59,64]},guitarra:{n:'Guitarra',inst:'guitarra',tune:[40,45,50,55,59,64]},baixo:{n:'Contrabaixo',inst:'baixo',tune:[28,33,38,43]},cavaco:{n:'Cavaquinho',inst:'cavaco',tune:[62,67,71,74]}};
 const CH6={C:[-1,3,2,0,1,0],D:[-1,-1,0,2,3,2],Dm:[-1,-1,0,2,3,1],E:[0,2,2,1,0,0],Em:[0,2,2,0,0,0],F:[1,3,3,2,1,1],G:[3,2,0,0,0,3],A:[-1,0,2,2,2,0],Am:[-1,0,2,2,1,0],B7:[-1,2,1,2,0,2],E7:[0,2,0,1,0,0],A7:[-1,0,2,0,2,0]};
+const CHF={C:[0,3,2,0,1,0],D:[0,0,0,1,3,2],Dm:[0,0,0,2,3,1],E:[0,2,3,1,0,0],Em:[0,2,3,0,0,0],F:[1,3,4,2,1,1],G:[2,1,0,0,0,3],A:[0,0,1,2,3,0],Am:[0,0,2,3,1,0],B7:[0,2,1,3,0,4],E7:[0,2,0,1,0,0],A7:[0,0,2,0,3,0]};
 const CHORDS=Object.keys(CH6),PCN={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
 let neck=null,press={},freeBackup=null;
 const neckStrings=()=>strings.filter(x=>x.tune!=null).sort((a,b)=>a.nidx-b.nidx);
@@ -428,7 +430,7 @@ function fretFromU(u){const x=u/neck.zone;if(x<.012)return 0;return Math.min(12,
 function neckSpacing(){const ns=neckStrings();if(ns.length<2)return 60;return Math.abs(PX(ns[1].a).y-PX(ns[0].a).y)||60}
 function pressOf(s){
   const fin=press[s.id]||0;
-  if(neck&&neck.chord&&neck.v){const c=neck.v[s.nidx];if(c<0&&!fin)return -1;return Math.max(c<0?0:c,fin)}
+  if(neck&&neck.chord&&neck.v){const c=neck.v[s.nidx];if(c<0&&!fin)return -1;return cfg.chordAuto?Math.max(c<0?0:c,fin):fin}
   return fin;
 }
 function inFretZone(p){if(!neck)return false;const sp=neckSpacing();for(const s of neckStrings()){const[a,b]=ends(s),pr=proj(p,a,b);if(pr.u<neck.zone&&pr.d<sp*.6)return true}return false}
@@ -437,27 +439,34 @@ function computePress(now){
   if(!neck)return;const ns=neckStrings();if(!ns.length)return;const sp=neckSpacing(),pts=[];
   if(S.input==='cam'){for(const h of hands){if(h.pinch||h.airEl)continue;const pv=prevTip[h.id],v=pv?len(pv,h.idx)/Math.max(1,now-pv.t)*1000:0;if(v>350)continue;for(const k of [8,12,16,20])pts.push([h,h.pts[k]])}}
   else for(const q of ptr.values())if(!q.grab)pts.push([null,q]);
-  for(const[h,q] of pts)for(const x of ns){const[a,b]=ends(x),pr=proj(q,a,b);if(pr.u<neck.zone&&pr.d<sp*.45){const f=fretFromU(pr.u);if(f>0){press[x.id]=Math.max(press[x.id]||0,f);if(h)h.fretting=true}}}
+  for(const[h,q] of pts){let best=null;for(const x of ns){const[a,b]=ends(x),pr=proj(q,a,b);if(pr.u<neck.zone&&pr.d<sp*.6&&(!best||pr.d<best.pr.d))best={x,pr}}
+    if(best){const f=fretFromU(best.pr.u);if(f>0){press[best.x.id]=Math.max(press[best.x.id]||0,f);if(h)h.fretting=true}}}
 }
 function loadNeck(type){
   const N=NECKS[type];if(!N)return;
   if(!neck)freeBackup=serial();
   strings.forEach(x=>{try{x.voice?.stop(ac.currentTime)}catch(e){}});
-  const side=document.body.classList.contains('side')||innerWidth>=900,l=side?Math.min(.3,214/W):.04,r=1-l;
-  const n=N.tune.length,sp=Math.min(H*(n<=4?.1:.075),n<=4?100:80)/H,top=.5-(n-1)/2*sp;
   strings=[];frets={};
-  N.tune.forEach((t,i)=>{const y=top+(n-1-i)*sp;strings.push({id:++sid,a:{x:l,y},b:{x:r,y},color:COLORS[0],inst:N.inst,tune:t,nidx:i,vib:null,flash:performance.now(),voice:null})});
-  neck={type,zone:.68,chord:null,v:null};sel=strings[n-1].id;if(cfg.mode==='tra')setMode('fis');
+  N.tune.forEach((t,i)=>strings.push({id:++sid,a:{x:0,y:0},b:{x:1,y:0},color:COLORS[0],inst:N.inst,tune:t,nidx:i,vib:null,flash:performance.now(),voice:null}));
+  neck={type,zone:.68,chord:null,v:null};layoutNeck();sel=strings[n-1].id;if(cfg.mode==='tra')setMode('fis');
   setEdit(false);renderChords();store();if(!$('panel').hidden)renderPanel();hint();
   setSt(N.n+' pronto: um dedo de cada mão no braço faz as notas; a outra mão toca na parte clara à direita');
   $('note').textContent=N.n;$('sub').textContent='afinação '+N.tune.map(t=>noteName(440*2**((t-69)/12))).join(' ');
 }
+function layoutNeck(){
+  if(!neck)return;const ns=neckStrings(),n=ns.length;if(!n)return;
+  const side=document.body.classList.contains('side')||innerWidth>=900,l=side?Math.min(.3,214/W):.04,r=1-l;
+  const spx=n<=4?Math.max(30,Math.min(52,H*.045)):Math.max(24,Math.min(40,H*.034)),sp=spx/H,top=.52-(n-1)/2*sp;
+  ns.forEach(x=>{const y=top+(n-1-x.nidx)*sp;x.a={x:l,y};x.b={x:r,y}});
+}
+addEventListener('resize',()=>{if(neck){layoutNeck()}});
 function unloadNeck(){strings.forEach(x=>{try{x.voice?.stop(ac.currentTime)}catch(e){}});neck=null;deser(freeBackup||[]);freeBackup=null;renderChords();store();if(!$('panel').hidden)renderPanel();setEdit(!strings.length);hint()}
-function setChord(c){if(!neck)return;frets={};neck.chord=c;neck.v=c?voicing(c):null;renderChords();store();if(c)showNote(440*2**((neckStrings()[0].tune-69)/12),null),$('note').textContent=c,$('sub').textContent='acorde '+c+' · passe a mão na parte clara'}
+function setChord(c){if(!neck)return;frets={};neck.chord=c;neck.v=c?voicing(c):null;neck.f=c?(neckStrings().map(x=>x.tune).join()==='40,45,50,55,59,64'?CHF[c]:neck.v.map(v=>v>0?Math.min(4,v):0)):null;renderChords();store();if(c)showNote(440*2**((neckStrings()[0].tune-69)/12),null),$('note').textContent=c,$('sub').textContent='acorde '+c+' · passe a mão na parte clara'}
 function renderChords(){
   const el=$('chords');el.hidden=!neck;if(!neck){el.innerHTML='';return}
-  el.innerHTML=['Livre'].concat(CHORDS).map(c=>`<button class="air" data-ch="${c}" aria-pressed="${(neck.chord||'Livre')===c}">${c}</button>`).join('');
-  el.querySelectorAll('button').forEach(b=>b.onclick=()=>setChord(b.dataset.ch==='Livre'?null:b.dataset.ch));
+  el.innerHTML=`<button class="air" id="chMode" style="min-width:150px;font-size:16px">${cfg.chordAuto?'Som: automático':'Som: seus dedos'}</button>`+['Livre'].concat(CHORDS).map(c=>`<button class="air" data-ch="${c}" aria-pressed="${(neck.chord||'Livre')===c}">${c}</button>`).join('');
+  el.querySelectorAll('[data-ch]').forEach(b=>b.onclick=()=>setChord(b.dataset.ch==='Livre'?null:b.dataset.ch));
+  $('chMode').onclick=()=>{cfg.chordAuto=!cfg.chordAuto;store();renderChords()};
 }
 /* ---------- loop ---------- */
 const loop={state:'idle',t0:0,len:0,ev:[],last:-1,cyc:0};
@@ -502,11 +511,13 @@ function rebend(s){
   const I=INST[s.inst],f=cfg.stepSlide?quant(rawFreq(s,span)/2**I.oct)*2**I.oct:v.f*rawFreq(s,span)/v.raw;
   s.voice?.bend?.(f/v.f);midiBend(s,f);v.cur=f;showNote(f,s);
 }
-function strum(p1,p2,speed,who,g=1){
+function strum(p1,p2,speed,who,g=1,dt=0){
   const hits=[];for(const s of strings){const[a,b]=ends(s),c=cross(p1,p2,a,b);if(c)hits.push({s,c})}
   hits.sort((x,y)=>x.c.t-y.c.t);
+  const t0=hits.length?hits[0].c.t:0;
   hits.forEach((h,i)=>{const k=who+':'+h.s.id,now=performance.now();if(now-(lastPluck[k]||0)<80)return;lastPluck[k]=now;
-    if(i===0)pluck(h.s,h.c.u,speed,who,g);else setTimeout(()=>pluck(h.s,h.c.u,speed,who,g),i*18)});
+    const d=dt>0?Math.min(60,(h.c.t-t0)*dt):i*12;
+    if(d<2)pluck(h.s,h.c.u,speed,who,g);else setTimeout(()=>pluck(h.s,h.c.u,speed,who,g),d)});
 }
 
 /* ---------- filtro One Euro ---------- */
@@ -516,7 +527,7 @@ class OE{constructor(mc=1.4,b=.015,dc=1){this.mc=mc;this.b=b;this.dc=dc;this.y=n
     const dt=Math.max(1e-3,(t-this.t)/1000);this.t=t;const dv=(v-this.y)/dt;this.dy+=this.al(this.dc,dt)*(dv-this.dy);
     this.y+=this.al(this.mc+this.b*Math.abs(this.dy),dt)*(v-this.y);return this.y}}
 const filt={},F=k=>filt[k]||(filt[k]=new OE());
-const pinchState={},pinchPrev={},grabs={},prevTip={},lastPluck={},fretCand={},air={};
+const prevF={},pinchState={},pinchPrev={},grabs={},prevTip={},lastPluck={},fretCand={},air={};
 let bothSince=0,calib=null;
 const BONES=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[0,17],[17,18],[18,19],[19,20]];
 
@@ -634,8 +645,13 @@ function handleHands(now){
       else if(near&&sp<260&&near.pr.u>.06&&near.pr.u<.94){fretCand[h.id]=fretCand[h.id]||now;if(now-fretCand[h.id]>140){frets[h.id]={sid:near.s.id,u:near.pr.u};rebend(near.s)}}
       else fretCand[h.id]=0;
     }
-    if(!pv||now-pv.t>150||frets[h.id]||sp<120||h.fretting)continue;
-    strum(pv,tip,sp,h.id,h.g);
+    if(frets[h.id]||h.fretting)continue;
+    for(const k of cfg.multi?[4,8,12,16]:[8]){
+      const cur=k===8?tip:h.pts[k],key=h.id+'f'+k,q=prevF[key];prevF[key]={x:cur.x,y:cur.y,t:now};
+      if(!q||now-q.t>150)continue;
+      const v=len(q,cur)/Math.max(1,now-q.t)*1000;if(v<120)continue;
+      strum(q,cur,v,h.id,h.g,now-q.t);
+    }
   }
   for(const k in frets)if(k!=='m'&&!k.startsWith('p')&&!hands.some(h=>h.id===k))delFret(k);
 }
@@ -687,7 +703,7 @@ cv.addEventListener('pointermove',e=>{
   if(!strings.length)return;
   const id='p'+e.pointerId,last=pv||prevTip[id],fr=frets[id];
   if(fr){const s=strings.find(x=>x.id===fr.sid);if(s){const[a,b]=ends(s),pr=proj(cur,a,b);if(pr.d>60)delFret(id);else{fr.u=pr.u;rebend(s)}}}
-  if(last&&now-last.t<200&&!frets[id]&&!inFretZone(cur)&&!inFretZone(last)){const sp=len(last,cur)/Math.max(1,now-last.t)*1000;strum(last,cur,Math.max(sp,300),id)}
+  if(last&&now-last.t<200&&!frets[id]&&!inFretZone(cur)&&!inFretZone(last)){const sp=len(last,cur)/Math.max(1,now-last.t)*1000;strum(last,cur,Math.max(sp,300),id,1,now-last.t)}
   if(pv)Object.assign(pv,{x:cur.x,y:cur.y,t:now});else prevTip[id]=cur;
 });
 function up(e){
@@ -728,6 +744,7 @@ $('root').innerHTML=NOTES.map((n,i)=>`<option value="${i}">${n}</option>`).join(
 $('scale').onchange=e=>{cfg.scale=e.target.value;if(cfg.scale!=='off')cfg.lastScale=cfg.scale;syncBar();store()};
 $('root').onchange=e=>{cfg.root=+e.target.value;store()};
 $('cAir').onchange=e=>{cfg.air=e.target.checked;store()};
+$('cMulti').onchange=e=>{cfg.multi=e.target.checked;store()};
 $('cDepth').onchange=e=>{cfg.depth=e.target.checked;store()};
 $('calBtn').onclick=()=>{if(S.input!=='cam'){setSt('A calibração precisa da câmera');return}calib={until:performance.now()+1200,sum:0,n:0};setSt('Calibrando: mantenha a mão parada…')};
 $('cStep').onchange=e=>{cfg.stepSlide=e.target.checked;store()};
@@ -797,7 +814,7 @@ function renderPanel(){
   $('instChips').querySelectorAll('button').forEach(b=>b.onclick=()=>setInst(b.dataset.k));
   $('colorChips').innerHTML=COLORS.map(c=>`<button class="sw air" data-c="${c}" style="background:${c}" aria-pressed="${c===cfg.color}" aria-label="Cor ${c}"></button>`).join('');
   $('colorChips').querySelectorAll('button').forEach(b=>b.onclick=()=>setColor(b.dataset.c));
-  $('scale').value=cfg.scale;$('root').value=cfg.root;$('cAir').checked=cfg.air;$('cSkel').checked=cfg.skel;$('cOver').checked=cfg.overdub;$('cStep').checked=cfg.stepSlide;$('cDepth').checked=cfg.depth;$('cMidiPer').checked=cfg.midiPer;$('cMidiLocal').checked=cfg.midiLocal;$('midiGo').hidden=!!midiAcc;$('cAuto').checked=cfg.autoload;
+  $('scale').value=cfg.scale;$('root').value=cfg.root;$('cAir').checked=cfg.air;$('cSkel').checked=cfg.skel;$('cOver').checked=cfg.overdub;$('cStep').checked=cfg.stepSlide;$('cDepth').checked=cfg.depth;$('cMulti').checked=cfg.multi;$('cMidiPer').checked=cfg.midiPer;$('cMidiLocal').checked=cfg.midiLocal;$('midiGo').hidden=!!midiAcc;$('cAuto').checked=cfg.autoload;
   $('dwell').value=cfg.dwell;$('dwellO').textContent=(cfg.dwell/1000).toFixed(1)+' s';$('vol').value=cfg.vol;
   renderStr();renderSchemes();
 }
@@ -839,8 +856,20 @@ function drawNeckMarks(){
   const ns=neckStrings();ctx.textAlign='center';
   for(const s of ns){const[a,b]=ends(s),fr=pressOf(s),L=b.x-a.x;
     ctx.font='700 14px Sora,sans-serif';ctx.fillStyle='#fff';ctx.fillText(noteName(440*2**((s.tune-69)/12)).replace(/-?\d+$/,''),a.x-24,a.y+5);
-    if(fr<0){ctx.fillStyle='#ff5a5f';ctx.font='800 16px Sora,sans-serif';ctx.fillText('✕',a.x-46,a.y+6)}
-    else if(fr>0){const x=a.x+(fretU(fr-1)+fretU(fr))/2*L;ctx.beginPath();ctx.arc(x,a.y,11,0,7);ctx.fillStyle=press[s.id]>=fr?'#fff':'#ffe066';ctx.fill();ctx.fillStyle='#160b12';ctx.font='700 12px Sora,sans-serif';ctx.fillText(fr,x,a.y+4)}}
+    const c=neck.chord&&neck.v?neck.v[s.nidx]:null,pf=press[s.id]||0,r=Math.min(13,neckSpacing()*.42);
+    if(c===-1&&!pf){ctx.fillStyle='#ff5a5f';ctx.font='800 16px Sora,sans-serif';ctx.fillText('✕',a.x-48,a.y+6)}
+    else if(c===0){ctx.strokeStyle='#7ee0c3';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(a.x-48,a.y,7,0,7);ctx.stroke()}
+    if(c>0){const x=a.x+(fretU(c-1)+(fretU(c)-fretU(c-1))*.62)*L,ok=pf===c;
+      ctx.beginPath();ctx.arc(x,a.y,r,0,7);
+      if(ok||cfg.chordAuto){ctx.fillStyle=ok?'#7ee0c3':'#ffe066';ctx.fill()}else{ctx.fillStyle='rgba(22,11,18,.75)';ctx.fill();ctx.lineWidth=3;ctx.strokeStyle='#ffe066';ctx.stroke()}
+      ctx.fillStyle=ok||cfg.chordAuto?'#160b12':'#ffe066';ctx.font='800 '+Math.round(r*1.15)+'px Sora,sans-serif';ctx.fillText(neck.f?neck.f[s.nidx]||'':'',x,a.y+r*.42)}
+    if(pf&&pf!==c){const x=a.x+(fretU(pf-1)+(fretU(pf)-fretU(pf-1))*.62)*L;ctx.beginPath();ctx.arc(x,a.y,r*.8,0,7);ctx.fillStyle='#fff';ctx.fill()}}
+  if(neck.chord&&neck.v){
+    const[a0,b0]=ends(ns[0]),yb=a0.y+neckSpacing()*.7,need=ns.filter(x=>neck.v[x.nidx]>0),done=need.filter(x=>(press[x.id]||0)===neck.v[x.nidx]).length;
+    ctx.textAlign='left';ctx.font='600 15px Sora,sans-serif';ctx.fillStyle='#fff';
+    ctx.fillText('Números = dedos da mão no braço: 1 indicador · 2 médio · 3 anelar · 4 mínimo   ✕ não tocar   ○ corda solta',a0.x,yb+44);
+    if(!cfg.chordAuto&&need.length){ctx.fillStyle=done===need.length?'#7ee0c3':'#ffe066';ctx.font='800 18px Sora,sans-serif';ctx.fillText(done===need.length?'Acorde '+neck.chord+' montado: toque!':'Dedos no lugar: '+done+' de '+need.length,a0.x,yb+70)}
+  }
 }
 function draw(now){
   ctx.clearRect(0,0,W,H);
@@ -884,7 +913,7 @@ const boot=d=>{
   const lk=location.hash.startsWith('#e')?decodeScheme(location.hash.slice(2)):null;
   if(lk){applyScheme(lk);try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}setSt('Esquema recebido por link: '+lk.strings.length+' corda(s)')}
   else if(d&&d.cfg){Object.assign(cfg,d.cfg);deser(d.strings)}
-  else if(cfg.autoload&&db.session){deser(db.session);if(db.neck&&NECKS[db.neck.type]&&strings.some(x=>x.tune!=null)){neck={type:db.neck.type,zone:.68,chord:null,v:null};if(db.neck.chord&&CH6[db.neck.chord])setChord(db.neck.chord);renderChords()}}
+  else if(cfg.autoload&&db.session){deser(db.session);if(db.neck&&NECKS[db.neck.type]&&strings.some(x=>x.tune!=null)){neck={type:db.neck.type,zone:.68,chord:null,v:null};layoutNeck();if(db.neck.chord&&CH6[db.neck.chord])setChord(db.neck.chord);renderChords()}}
   syncBar();hint();if(cfg.midiOn)midiInit();
   if(strings.length){$('sub').textContent=strings.length+' corda(s) carregada(s)'}
 };
