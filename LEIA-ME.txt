@@ -1,0 +1,55 @@
+CORDA NO AR - como levar e testar
+==================================
+
+Link do app (funciona em qualquer aparelho com internet):
+https://mauricioamorim3r.github.io/cordasnoair/
+
+
+1. EM OUTRO COMPUTADOR
+----------------------
+Jeito mais simples: abra o link acima no Chrome ou no Edge.
+
+Sem usar o link: dê dois cliques no arquivo index.html desta pasta.
+- Abra com o Chrome ou o Edge.
+- Precisa de internet na primeira vez: o app baixa o rastreamento
+  das mãos (uns 8 MB).
+- Quando o navegador pedir a câmera, toque em Permitir.
+
+Para instalar como programa: abra o link no Chrome ou no Edge e toque em
+"Instalar como app" na tela inicial do app (ou no ícone de instalar na
+barra de endereço).
+
+
+2. NO CELULAR
+-------------
+Aponte a câmera do celular para o arquivo "qr-cordas-no-ar.png",
+ou digite o link acima.
+
+Android (Chrome): abra o link, toque em "Instalar como app"
+  (ou menu ⋮ > Instalar app / Adicionar à tela inicial).
+iPhone (Safari): abra o link, toque em Compartilhar
+  > "Adicionar à Tela de Início".
+
+O app instalado abre em tela cheia, com ícone próprio. Depois de usar
+a câmera uma vez com internet, ele funciona também sem internet.
+
+Dica: apoie o celular de pé, a uns 60 cm, com boa luz e as duas mãos
+inteiras na imagem. Use "Virar câmera" para escolher a câmera.
+
+
+3. LEVAR SUAS CORDAS E AJUSTES
+------------------------------
+Cordas, esquemas e ajustes ficam salvos só no navegador de cada aparelho.
+Para levar de um aparelho a outro: Ajustes > Esquemas salvos >
+"Copiar link" e abra esse link no outro aparelho.
+
+
+4. SE ALGO NÃO FUNCIONAR
+------------------------
+- "Câmera bloqueada" ou "Could not start video source": a câmera está
+  sendo usada por outra aba ou programa. Feche as outras abas do app e
+  programas de vídeo (Teams, Zoom, app da webcam) e recarregue.
+- Dentro do app do Claude a câmera é sempre bloqueada: use o link.
+- Canto superior direito abaixo de 20 qps: feche outras abas ou use
+  um aparelho mais rápido.
+- iPhone: a saída MIDI não funciona (limite do Safari).
