@@ -101,6 +101,8 @@ dl{margin:0}dt{font-weight:600;margin-top:12px}dd{margin:2px 0 0;color:var(--mut
     <h3>Controle</h3>
     <label class="row"><input type="checkbox" id="cAir">Botões no ar: aponte o indicador para um botão e espere, ou faça pinça sobre ele</label>
     <label>Tempo para acionar no ar: <output id="dwellO"></output><input type="range" id="dwell" min="400" max="1600" step="100"></label>
+    <label class="row"><input type="checkbox" id="cDepth">Força pela distância: mão mais perto da câmera toca mais forte, mais longe toca mais fraco</label>
+    <div class="row"><button id="calBtn" class="air ghost">Calibrar distância</button><span class="small">Deixe a mão na distância de costume e toque aqui.</span></div>
     <label class="row"><input type="checkbox" id="cStep">Traste: deslizar em degraus da escala (desligado = deslize contínuo, com vibrato)</label>
     <label class="row"><input type="checkbox" id="cOver">Loop: o que você toca com o loop rodando entra nele (sobrepor)</label>
     <label class="row"><input type="checkbox" id="cSkel">Mostrar o esqueleto da mão</label>
@@ -143,6 +145,7 @@ dl{margin:0}dt{font-weight:600;margin-top:12px}dd{margin:2px 0 0;color:var(--mut
       <dt>Ajustes</dt><dd>Abre este painel.</dd>
       <dt>Saída MIDI (Ajustes)</dt><dd>Manda cada nota tocada para um programa de música (como FL Studio, Ableton ou GarageBand) ou para um teclado, para usar os sons dele. Com um canal por corda, deslizar no traste também desliza a nota lá (até 2 semitons para cada lado, o padrão da maioria dos programas).</dd>
       <dt>Copiar link (Ajustes)</dt><dd>Gera um link com as cordas que estão na tela. Quem abrir o link recebe as mesmas cordas, cores, instrumentos, escala e modo.</dd>
+      <dt>Força pela distância (Ajustes)</dt><dd>O app mede o tamanho da mão na imagem: mão perto da câmera parece maior e toca mais forte; longe, mais fraco. O arco no pulso mostra a força (azul fraco, verde normal, vermelho forte). Calibre com a mão na distância de costume.</dd>
       <dt>Canto superior direito</dt><dd>Quantas mãos o app vê, quadros por segundo do rastreamento e se ele roda na placa de vídeo (GPU) ou no processador (CPU). Abaixo de 20 quadros por segundo o toque fica atrasado.</dd>
       <dt>Círculo vermelho entre polegar e indicador</dt><dd>Acende quando o app reconhece a pinça.</dd>
       <dt>Anel na ponta do indicador</dt><dd>É o dedo que toca as cordas. Sobre um botão, o anel enche: quando completa, o botão é acionado.</dd>
@@ -201,7 +204,7 @@ const SCALES={off:['Desligada (nota livre)',null],crom:['Cromática (todos os se
 const NOTES=['Dó','Dó♯','Ré','Ré♯','Mi','Fá','Fá♯','Sol','Sol♯','Lá','Lá♯','Si'];
 
 /* ---------- estado e gravação local ---------- */
-const DEF={mode:'fis',scale:'crom',lastScale:'crom',root:0,inst:'violao',color:COLORS[0],air:true,dwell:800,overdub:true,midiOn:false,midiName:'',midiPer:true,midiLocal:true,stepSlide:false,skel:true,vol:.8,autoload:true};
+const DEF={mode:'fis',scale:'crom',lastScale:'crom',root:0,inst:'violao',color:COLORS[0],air:true,dwell:800,overdub:true,midiOn:false,midiName:'',midiPer:true,midiLocal:true,stepSlide:false,depth:false,depthRef:.12,skel:true,vol:.8,autoload:true};
 const KEY='cordasnoair.v1';
 let db={};try{db=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){db={}}
 db.schemes=db.schemes||{};
@@ -313,11 +316,11 @@ function spanFor(s,u,who){
   return[s0,s1];
 }
 const rawFreq=(s,span)=>{const[a,b]=ends(s);return freqOfLen(len(a,b))/span*2**INST[s.inst].oct};
-function pluck(s,u,speed,who){
+function pluck(s,u,speed,who,g=1){
   const[s0,s1]=spanFor(s,u,who),span=s1-s0;if(span<.06)return;
   const I=INST[s.inst],[a,b]=ends(s);
   let p=(u-s0)/span;if(I.pos)p=.5*p+.5*I.pos;
-  const raw=rawFreq(s,span),f=quant(raw/2**I.oct)*2**I.oct,amp=Math.max(.3,Math.min(1,speed/1400));
+  const raw=rawFreq(s,span),f=quant(raw/2**I.oct)*2**I.oct,amp=Math.min(1.6,Math.max(.3,Math.min(1,speed/1400))*g);
   sound(s,f,p,amp);recEvent(s,{f,p,amp,s0,s1,u});
   s.vib={t0:performance.now(),p,amp,f,raw,s0,s1,u,who,dec:I.decay};sel=s.id;
   ripples.push({x:a.x+u*(b.x-a.x),y:a.y+u*(b.y-a.y),t0:performance.now(),c:s.color});
@@ -396,11 +399,11 @@ function rebend(s){
   const I=INST[s.inst],f=cfg.stepSlide?quant(rawFreq(s,span)/2**I.oct)*2**I.oct:v.f*rawFreq(s,span)/v.raw;
   s.voice?.bend?.(f/v.f);midiBend(s,f);v.cur=f;showNote(f,s);
 }
-function strum(p1,p2,speed,who){
+function strum(p1,p2,speed,who,g=1){
   const hits=[];for(const s of strings){const[a,b]=ends(s),c=cross(p1,p2,a,b);if(c)hits.push({s,c})}
   hits.sort((x,y)=>x.c.t-y.c.t);
   hits.forEach((h,i)=>{const k=who+':'+h.s.id,now=performance.now();if(now-(lastPluck[k]||0)<80)return;lastPluck[k]=now;
-    if(i===0)pluck(h.s,h.c.u,speed,who);else setTimeout(()=>pluck(h.s,h.c.u,speed,who),i*18)});
+    if(i===0)pluck(h.s,h.c.u,speed,who,g);else setTimeout(()=>pluck(h.s,h.c.u,speed,who,g),i*18)});
 }
 
 /* ---------- filtro One Euro ---------- */
@@ -411,7 +414,7 @@ class OE{constructor(mc=1.4,b=.015,dc=1){this.mc=mc;this.b=b;this.dc=dc;this.y=n
     this.y+=this.al(this.mc+this.b*Math.abs(this.dy),dt)*(v-this.y);return this.y}}
 const filt={},F=k=>filt[k]||(filt[k]=new OE());
 const pinchState={},pinchPrev={},grabs={},prevTip={},lastPluck={},fretCand={},air={};
-let bothSince=0;
+let bothSince=0,calib=null;
 const BONES=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[0,17],[17,18],[18,19],[19,20]];
 
 /* ---------- câmera + MediaPipe ---------- */
@@ -434,8 +437,11 @@ function camFrame(now){
     const pd=len(h.thumb,h.idx)/(len(h.w,h.m)||1);
     h.pinch=pinchState[id]?pd<.55:pd<.33;pinchState[id]=h.pinch;
     h.pm={x:(h.thumb.x+h.idx.x)/2,y:(h.thumb.y+h.idx.y)/2};
+    h.size=len(h.w,h.m)/minDim();h.g=cfg.depth?Math.max(.3,Math.min(1.8,(h.size/cfg.depthRef)**1.5)):1;
+    if(calib&&now<calib.until){calib.sum+=h.size;calib.n++}
     hands.push(h);
   });
+  if(calib&&now>=calib.until){if(calib.n){cfg.depthRef=calib.sum/calib.n;store();setSt('Distância calibrada')}else setSt('Não vi a mão durante a calibração');calib=null}
   if(hands.length)lastSeen=now;
   airFrame(now);handleHands(now);
 }
@@ -480,7 +486,7 @@ function handleHands(now){
       else fretCand[h.id]=0;
     }
     if(!pv||now-pv.t>150||frets[h.id]||sp<120)continue;
-    strum(pv,tip,sp,h.id);
+    strum(pv,tip,sp,h.id,h.g);
   }
   for(const k in frets)if(k!=='m'&&!k.startsWith('p')&&!hands.some(h=>h.id===k))delFret(k);
 }
@@ -571,6 +577,8 @@ $('root').innerHTML=NOTES.map((n,i)=>`<option value="${i}">${n}</option>`).join(
 $('scale').onchange=e=>{cfg.scale=e.target.value;if(cfg.scale!=='off')cfg.lastScale=cfg.scale;syncBar();store()};
 $('root').onchange=e=>{cfg.root=+e.target.value;store()};
 $('cAir').onchange=e=>{cfg.air=e.target.checked;store()};
+$('cDepth').onchange=e=>{cfg.depth=e.target.checked;store()};
+$('calBtn').onclick=()=>{if(S.input!=='cam'){setSt('A calibração precisa da câmera');return}calib={until:performance.now()+1200,sum:0,n:0};setSt('Calibrando: mantenha a mão parada…')};
 $('cStep').onchange=e=>{cfg.stepSlide=e.target.checked;store()};
 $('cOver').onchange=e=>{cfg.overdub=e.target.checked;store()};
 $('midiGo').onclick=midiInit;
@@ -628,7 +636,7 @@ function renderPanel(){
   $('instChips').querySelectorAll('button').forEach(b=>b.onclick=()=>setInst(b.dataset.k));
   $('colorChips').innerHTML=COLORS.map(c=>`<button class="sw air" data-c="${c}" style="background:${c}" aria-pressed="${c===cfg.color}" aria-label="Cor ${c}"></button>`).join('');
   $('colorChips').querySelectorAll('button').forEach(b=>b.onclick=()=>setColor(b.dataset.c));
-  $('scale').value=cfg.scale;$('root').value=cfg.root;$('cAir').checked=cfg.air;$('cSkel').checked=cfg.skel;$('cOver').checked=cfg.overdub;$('cStep').checked=cfg.stepSlide;$('cMidiPer').checked=cfg.midiPer;$('cMidiLocal').checked=cfg.midiLocal;$('midiGo').hidden=!!midiAcc;$('cAuto').checked=cfg.autoload;
+  $('scale').value=cfg.scale;$('root').value=cfg.root;$('cAir').checked=cfg.air;$('cSkel').checked=cfg.skel;$('cOver').checked=cfg.overdub;$('cStep').checked=cfg.stepSlide;$('cDepth').checked=cfg.depth;$('cMidiPer').checked=cfg.midiPer;$('cMidiLocal').checked=cfg.midiLocal;$('midiGo').hidden=!!midiAcc;$('cAuto').checked=cfg.autoload;
   $('dwell').value=cfg.dwell;$('dwellO').textContent=(cfg.dwell/1000).toFixed(1)+' s';$('vol').value=cfg.vol;
   renderStr();renderSchemes();
 }
@@ -664,6 +672,7 @@ function draw(now){
         ctx.fillStyle='#fff';for(const p of h.pts){ctx.beginPath();ctx.arc(p.x,p.y,3.5,0,7);ctx.fill()}}
       ctx.beginPath();ctx.arc(h.pm.x,h.pm.y,h.pinch?14:9,0,7);ctx.fillStyle=h.pinch?'#ff5a5f':'rgba(255,90,95,.45)';ctx.fill();
       ctx.beginPath();ctx.arc(h.idx.x,h.idx.y,10,0,7);ctx.lineWidth=3;ctx.strokeStyle='rgba(255,90,95,.6)';ctx.stroke();
+      if(cfg.depth){const k=Math.min(1,h.g/1.8);ctx.beginPath();ctx.arc(h.w.x,h.w.y,22,Math.PI*.75,Math.PI*.75+Math.PI*1.5*k);ctx.lineWidth=6;ctx.strokeStyle=h.g>1.2?'#ff5a5f':h.g<.7?'#6fa8ff':'#7ee0c3';ctx.stroke()}
       if(h.air>0){ctx.beginPath();ctx.arc(h.idx.x,h.idx.y,16,-Math.PI/2,-Math.PI/2+h.air*2*Math.PI);ctx.lineWidth=5;ctx.strokeStyle='#fff';ctx.stroke()}
     }
     if(now-fpsT>1000){fps=frames;frames=0;fpsT=now;
