@@ -756,7 +756,7 @@ function draw(now){
       if(h.air>0){ctx.beginPath();ctx.arc(h.idx.x,h.idx.y,16,-Math.PI/2,-Math.PI/2+h.air*2*Math.PI);ctx.lineWidth=5;ctx.strokeStyle='#fff';ctx.stroke()}
     }
     if(now-fpsT>1000){fps=frames;frames=0;fpsT=now;
-      if(hl)$('st').textContent=(now-lastSeen>2500?'Não vejo suas mãos: mais luz e mãos inteiras na imagem · ':'Mãos: '+hands.length+' · ')+fps+' qps · '+delegate}
+      if(hl)$('st').textContent=(now-lastSeen>2500?'Não vejo suas mãos: mais luz e mãos inteiras na imagem · ':'Mãos: '+hands.length+(hands.some(h=>h.gest)?' ('+hands.map(h=>h.gest?GEST[h.gest].n.split(' (')[0]:'—').join(', ')+')':'')+' · ')+fps+' qps · '+delegate}
   }else{
     ctx.fillStyle='#160b12';ctx.fillRect(0,0,W,H);
     ctx.fillStyle='rgba(255,255,255,.06)';for(let x=24;x<W;x+=48)for(let y=24;y<H;y+=48)ctx.fillRect(x,y,2,2);
