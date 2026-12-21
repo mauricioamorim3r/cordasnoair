@@ -278,6 +278,7 @@ function hint(){
   let t='';
   if(S.input==='cam'&&!hl)t='Carregando o rastreamento das mãos…';
   else if(pre)t='Solte para fixar a corda';
+  else if(neck&&!editing)t=S.input==='cam'?'Braço: pontas dos dedos de uma mão nas cordas fazem as notas; a outra mão passa na parte clara. Ou escolha um acorde no alto':'Segure dedos no braço (marrom) e deslize outro dedo na parte clara. Ou escolha um acorde no alto';
   else if(editing)t=S.input==='cam'?'Editando: pinça com as duas mãos cria uma corda; pinça numa ponta arrasta e afina':'Editando: arraste o dedo para criar uma corda; arraste uma ponta para afinar';
   else if(cfg.mode==='tra')t=S.input==='cam'?'Apoie o indicador de uma mão numa corda e toque com a outra':(matchMedia('(pointer:fine)').matches?'Clique numa corda para pôr o traste; passe o cursor através dela para tocar':'Segure um dedo numa corda e deslize outro através dela');
   else t=S.input==='cam'?'Passe o indicador pelas cordas. Joinha segurado destrava a edição':'Deslize o dedo pelas cordas';
@@ -338,7 +339,7 @@ function proj(p,a,b){
 }
 function nearestEnd(p,max){let best=null,bd=max;for(const s of strings){const[a,b]=ends(s);for(const[e,q] of [['a',a],['b',b]]){const d=len(p,q);if(d<bd){bd=d;best={sid:s.id,end:e}}}}return best}
 function dragEnd(g,p){const s=strings.find(x=>x.id===g.sid);if(!s)return false;s[g.end]=NR(p);s.flash=performance.now();sel=s.id;if(s.vib)rebend(s);else{const[a,b]=ends(s);showNote(quant(freqOfLen(len(a,b)))*2**INST[s.inst].oct,s)}return true}
-function nearest(p,max){let best=null;for(const s of strings){const[a,b]=ends(s),pr=proj(p,a,b);if(pr.d<max&&(!best||pr.d<best.pr.d))best={s,pr}}return best}
+function nearest(p,max){let best=null;for(const s of strings){if(s.tune!=null)continue;const[a,b]=ends(s),pr=proj(p,a,b);if(pr.d<max&&(!best||pr.d<best.pr.d))best={s,pr}}return best}
 
 /* ---------- cordas ---------- */
 function addString(a,b){
@@ -446,13 +447,13 @@ function loadNeck(type){
   const n=N.tune.length,sp=Math.min(H*(n<=4?.1:.075),n<=4?100:80)/H,top=.5-(n-1)/2*sp;
   strings=[];frets={};
   N.tune.forEach((t,i)=>{const y=top+(n-1-i)*sp;strings.push({id:++sid,a:{x:l,y},b:{x:r,y},color:COLORS[0],inst:N.inst,tune:t,nidx:i,vib:null,flash:performance.now(),voice:null})});
-  neck={type,zone:.68,chord:null,v:null};sel=strings[n-1].id;
+  neck={type,zone:.68,chord:null,v:null};sel=strings[n-1].id;if(cfg.mode==='tra')setMode('fis');
   setEdit(false);renderChords();store();if(!$('panel').hidden)renderPanel();hint();
   setSt(N.n+' pronto: um dedo de cada mão no braço faz as notas; a outra mão toca na parte clara à direita');
   $('note').textContent=N.n;$('sub').textContent='afinação '+N.tune.map(t=>noteName(440*2**((t-69)/12))).join(' ');
 }
 function unloadNeck(){strings.forEach(x=>{try{x.voice?.stop(ac.currentTime)}catch(e){}});neck=null;deser(freeBackup||[]);freeBackup=null;renderChords();store();if(!$('panel').hidden)renderPanel();setEdit(!strings.length);hint()}
-function setChord(c){if(!neck)return;neck.chord=c;neck.v=c?voicing(c):null;renderChords();store();if(c)showNote(440*2**((neckStrings()[0].tune-69)/12),null),$('note').textContent=c,$('sub').textContent='acorde '+c+' · passe a mão na parte clara'}
+function setChord(c){if(!neck)return;frets={};neck.chord=c;neck.v=c?voicing(c):null;renderChords();store();if(c)showNote(440*2**((neckStrings()[0].tune-69)/12),null),$('note').textContent=c,$('sub').textContent='acorde '+c+' · passe a mão na parte clara'}
 function renderChords(){
   const el=$('chords');el.hidden=!neck;if(!neck){el.innerHTML='';return}
   el.innerHTML=['Livre'].concat(CHORDS).map(c=>`<button class="air" data-ch="${c}" aria-pressed="${(neck.chord||'Livre')===c}">${c}</button>`).join('');
