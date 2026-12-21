@@ -448,7 +448,7 @@ function loadNeck(type){
   strings.forEach(x=>{try{x.voice?.stop(ac.currentTime)}catch(e){}});
   strings=[];frets={};
   N.tune.forEach((t,i)=>strings.push({id:++sid,a:{x:0,y:0},b:{x:1,y:0},color:COLORS[0],inst:N.inst,tune:t,nidx:i,vib:null,flash:performance.now(),voice:null}));
-  neck={type,zone:.68,chord:null,v:null};layoutNeck();sel=strings[n-1].id;if(cfg.mode==='tra')setMode('fis');
+  neck={type,zone:.68,chord:null,v:null};layoutNeck();sel=strings[strings.length-1].id;if(cfg.mode==='tra')setMode('fis');
   setEdit(false);renderChords();store();if(!$('panel').hidden)renderPanel();hint();
   setSt(N.n+' pronto: um dedo de cada mão no braço faz as notas; a outra mão toca na parte clara à direita');
   $('note').textContent=N.n;$('sub').textContent='afinação '+N.tune.map(t=>noteName(440*2**((t-69)/12))).join(' ');
