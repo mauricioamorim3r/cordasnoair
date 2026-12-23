@@ -16,9 +16,12 @@ A versão oficial é o `index.html` da branch `main` deste repositório, que é 
 Outra experiência, na pasta [`universo/`](universo/), que fica em https://mauricioamorim3r.github.io/cordasnoair/universo/
 
 - Mão aberta e parada: começa o big bang, que em 10 segundos vira um sol na palma.
-- Mão fechada: larga o astro no ar. Mão aberta e parada sobre um astro: ele volta para a mão.
+- Mão fechada: larga no ar o astro que acabou de nascer.
+- Mover: feche a mão (ou junte polegar e indicador) sobre o astro, leve e abra. Na tela, arraste.
+- Redimensionar: com o astro numa mão fechada, feche a outra e afaste ou aproxime. Na tela, dois dedos ou a roda do mouse.
+- O astro largado fica preso ao lugar real: a câmera reconhece o ambiente (`ancora.js`) e o giroscópio ajuda. Precisa de um fundo com detalhes; o lugar não é guardado ao fechar a página.
 - Indicador apontado para o menu do alto: escolhe sol, lua, planeta, estrela ou buraco negro.
-- Astro largado sobre um buraco negro é engolido.
-- Sem câmera: pressione e segure na tela para criar, arraste para mover.
+- O buraco negro puxa e engole o que estiver perto dele.
+- Sem câmera: pressione e segure na tela para criar.
 
 Imagens e sons são gerados na hora (`shaders.js` e `som.js`); gestos e cena ficam em `cena.js`.
