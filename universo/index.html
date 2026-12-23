@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Universo na mão</title>
+<meta name="description" content="Abra a mão diante da câmera e veja um big bang virar sol na sua palma. Depois crie lua, planeta, estrela e buraco negro no ar.">
+<meta name="theme-color" content="#07060f">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js"}}</script>
+<style>
+:root{color-scheme:dark;--vazio:#07060f;--luz:#fff6e0;--sol:#ffc933;--rosa:#ff5c7a;--ciano:#59d6c8;--veu:rgba(7,6,15,.62);
+  --t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px);--l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--vazio);color:var(--luz);font:500 17px/1.45 "Familjen Grotesk",system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+#cena,#maos{position:fixed;inset:0;width:100%;height:100%;display:block}
+#cena{touch-action:none}
+#maos{pointer-events:none}
+#vid{position:fixed;width:2px;height:2px;opacity:0;pointer-events:none}
+button{font:inherit;color:inherit;border:0;cursor:pointer;min-height:44px}
+button:focus-visible{outline:3px solid var(--ciano);outline-offset:3px}
+
+#abertura{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;gap:18px;
+  padding:calc(var(--t) + 24px) calc(var(--r) + 28px) calc(var(--b) + 32px) calc(var(--l) + 28px);overflow:auto;
+  background:linear-gradient(transparent 25%,rgba(7,6,15,.82) 72%)}
+#abertura h1{margin:0;font-size:clamp(46px,11vw,112px);line-height:.92;letter-spacing:-.035em;font-weight:700;max-width:8ch}
+#abertura p{margin:0;max-width:44ch;font-size:clamp(17px,2.2vw,21px)}
+#abertura .acoes{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.principal{background:var(--sol);color:#2a1700;font-weight:700;font-size:19px;min-height:56px;padding:0 28px;border-radius:28px}
+.simples{background:none;text-decoration:underline;text-underline-offset:5px;padding:0 4px}
+#abertura small{font-size:15px;color:#c9c2d6;max-width:52ch}
+
+#astros{position:fixed;top:calc(var(--t) + 10px);left:50%;transform:translateX(-50%);display:flex;align-items:flex-start;gap:clamp(4px,1.6vw,22px);margin:0;padding:0;border:0}
+#astros button{--p:0;position:relative;width:clamp(64px,17vw,104px);padding:6px 0 4px;background:none;font-size:clamp(14px,1.7vw,17px);line-height:1.15;text-shadow:0 1px 8px #000,0 0 2px #000}
+#astros i{display:block;position:relative;width:clamp(46px,11vw,68px);aspect-ratio:1;margin:0 auto 6px;border-radius:50%;transition:transform .25s}
+#astros button::before{content:"";position:absolute;top:0;left:50%;width:clamp(58px,13.5vw,80px);aspect-ratio:1;transform:translateX(-50%);border-radius:50%;
+  background:conic-gradient(var(--luz) calc(var(--p)*360deg),transparent 0);-webkit-mask:radial-gradient(closest-side,transparent 91%,#000 92%);mask:radial-gradient(closest-side,transparent 91%,#000 92%)}
+#astros button[aria-pressed=true]{--p:1;font-weight:700}
+#astros button[aria-pressed=true] i{transform:scale(1.06)}
+.i-sol{background:radial-gradient(circle at 45% 40%,#fff7b8,#ffd21f 48%,#ff9a00);box-shadow:0 0 22px #ffb300aa}
+.i-lua{background:radial-gradient(circle at 66% 62%,#8d8c90 0 9%,transparent 10%),radial-gradient(circle at 38% 34%,#a3a2a5 0 13%,transparent 14%),radial-gradient(circle at 34% 72%,#9c9b9f 0 7%,transparent 8%),radial-gradient(circle at 35% 30%,#eeece6,#aeadb0 60%,#4b4a52)}
+.i-planeta{background:radial-gradient(ellipse at 62% 38%,#5d9c52 0 20%,transparent 22%),radial-gradient(ellipse at 30% 66%,#7aa85a 0 16%,transparent 18%),radial-gradient(circle at 35% 30%,#6cc6f5,#1c62b8 60%,#071f4d)}
+.i-estrela{background:radial-gradient(circle,#fff 0 12%,#a9ccff 20%,#5b8cff55 38%,transparent 62%),linear-gradient(90deg,transparent,#cfe2ff,transparent) center/100% 2px no-repeat,linear-gradient(transparent,#cfe2ff,transparent) center/2px 100% no-repeat}
+.i-buraco{background:radial-gradient(circle,#000 0 34%,#fff1d0 37%,#ff9c3f 43%,#7a2c0a55 56%,transparent 66%)}
+
+#dica{position:fixed;left:50%;bottom:calc(var(--b) + 74px);transform:translateX(-50%);width:min(92vw,34em);text-align:center;font-size:clamp(18px,2.3vw,24px);line-height:1.25;text-wrap:balance;text-shadow:0 1px 10px #000,0 0 3px #000;pointer-events:none}
+#barra{position:fixed;left:calc(var(--l) + 12px);right:calc(var(--r) + 12px);bottom:calc(var(--b) + 12px);display:flex;justify-content:center;gap:10px}
+#barra button{background:var(--veu);padding:0 18px;border-radius:22px;font-size:16px}
+@media (max-height:480px){#dica{bottom:calc(var(--b) + 62px);font-size:17px}}
+@media (min-width:900px){#dica{bottom:calc(var(--b) + 28px)}#dica{width:min(34em,100vw - 660px)}#barra{justify-content:flex-start;pointer-events:none}#bLimpar{margin-left:auto}#barra button{pointer-events:auto}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<video id="vid" playsinline muted></video>
+<canvas id="cena" aria-label="Cena do universo"></canvas>
+<canvas id="maos" aria-hidden="true"></canvas>
+
+<fieldset id="astros" hidden aria-label="Escolha o astro">
+  <button data-a="sol" aria-pressed="false"><i class="i-sol"></i>Sol</button>
+  <button data-a="lua" aria-pressed="false"><i class="i-lua"></i>Lua</button>
+  <button data-a="planeta" aria-pressed="false"><i class="i-planeta"></i>Planeta</button>
+  <button data-a="estrela" aria-pressed="false"><i class="i-estrela"></i>Estrela</button>
+  <button data-a="buraco" aria-pressed="false"><i class="i-buraco"></i>Buraco negro</button>
+</fieldset>
+<div id="dica" role="status" hidden></div>
+<div id="barra" hidden>
+  <button id="bCam">Trocar câmera</button>
+  <button id="bSom" aria-pressed="true">Desligar som</button>
+  <button id="bLimpar">Limpar tudo</button>
+</div>
+
+<main id="abertura">
+  <h1>Universo na mão</h1>
+  <p>Abra a mão diante da câmera e segure parada. Um big bang começa na sua palma e, em dez segundos, vira um sol.</p>
+  <div class="acoes">
+    <button class="principal" id="bIniciar">Ligar câmera e som</button>
+    <button class="simples" id="bSem">Usar sem câmera</button>
+  </div>
+  <small id="aviso">A imagem da câmera é processada neste aparelho e não é enviada. Há um clarão no início da explosão.</small>
+</main>
+
+<script type="module">
+import {iniciar} from './cena.js';
+iniciar();
+</script>
+</body>
+</html>
