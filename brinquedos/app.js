@@ -5,6 +5,7 @@ import {Mundo,Superficie,Corpo,Piloto,G} from './fisica.js';
 import {montar,TIPOS} from './brinquedos.js';
 import {poupar} from './materiais.js';
 import {carregarRede,classificar,medir,alisar} from './reconhecer.js';
+import {PADRAO,OSSOS,forma,palma,Filtro,Lapis,Aceno,ajustar,boneco} from './maos.js';
 import {lerCena,chaoAbaixo,abrirVisao,LugarAR,Vista} from './ambiente.js';
 import {Ancora,NADA,aplicar,inversa,compor,escala} from '../universo/ancora.js';
 import {criarSom} from './som.js';
@@ -70,12 +71,13 @@ export function iniciar(){
   // ficam presos a um plano no lugar, de frente para a câmera de quando o desenho começou
   let tr=[],aberto=null,plano=null,ultimo=0,automatico=0,transf=null;
   function comecarTraco(id,x,y){if(aberto)return;if(!plano){const t=tocar(x,Math.max(y,H*.55))||tocar(W/2,H*.62),z=lim(t?t.z:.55,.18,2.5);plano={p:olho.clone().addScaledVector(frente,z),n:frente.clone(),cor:cor||'#ffc21a'}}
-    aberto={id,l:[],x,y};tr.push(aberto);riscar(id,x,y)}
-  function riscar(id,x,y){if(!aberto||aberto.id!==id)return;const n=aberto.l.length;if(n&&Math.hypot(x-aberto.x,y-aberto.y)<2)return;const d=raio(x,y),k=V().copy(plano.p).sub(olho).dot(plano.n)/d.dot(plano.n);if(!(k>0))return;som?.riscar(Math.hypot(x-aberto.x,y-aberto.y)/12);aberto.l.push(olho.clone().addScaledVector(d,k));aberto.x=x;aberto.y=y;ultimo=tempo}
-  function largarTraco(id){if(!aberto||aberto.id!==id)return;if(aberto.l.length<2)tr.pop();aberto=null;ultimo=tempo;automatico=id==='dedo'?2.4:1.9;som?.riscar(0)}
+    aberto={id,l:[],t:[],x,y};tr.push(aberto);riscar(id,x,y)}
+  function riscar(id,x,y){if(!aberto||aberto.id!==id)return;const n=aberto.l.length;if(n&&Math.hypot(x-aberto.x,y-aberto.y)<2)return;const d=raio(x,y),k=V().copy(plano.p).sub(olho).dot(plano.n)/d.dot(plano.n);if(!(k>0))return;som?.riscar(Math.hypot(x-aberto.x,y-aberto.y)/12);aberto.l.push(olho.clone().addScaledVector(d,k));aberto.t.push(tempo);aberto.x=x;aberto.y=y;ultimo=tempo}
+  function largarTraco(id){if(!aberto||aberto.id!==id)return;if(aberto.l.length<2)tr.pop();aberto=null;ultimo=tempo;automatico=id==='dedo'?4:1.9;som?.riscar(0)}
+  function recuar(t){const o=aberto;if(o)while(o.t.length&&o.t.at(-1)>t){o.t.pop();o.l.pop()}}
   const naTela=()=>tr.map(t=>t.l.map(tela).filter(Boolean)).filter(t=>t.length>1);
   function limparTraco(){tr=[];aberto=null;plano=null;som?.riscar(0)}
-  function desenharTraco(alfa=1){const g=(l,c,w)=>{c2.strokeStyle=c;c2.lineWidth=w;c2.beginPath();l.forEach((p,i)=>{if(!i)return c2.moveTo(...p);const q=l[i-1];c2.quadraticCurveTo(q[0],q[1],(p[0]+q[0])/2,(p[1]+q[1])/2)});c2.lineTo(...l[l.length-1]);c2.stroke()};c2.lineCap=c2.lineJoin='round';c2.globalAlpha=alfa;const T=naTela();for(const l of T)g(l,'#1f2140',11);for(const l of T)g(l,plano?.cor||'#ffc21a',7);for(const l of T)g(l,'rgba(255,255,255,.75)',2);c2.globalAlpha=1}
+  function desenharTraco(alfa=1){const g=(l,c,w)=>{c2.strokeStyle=c;c2.lineWidth=w;c2.beginPath();l.forEach((p,i)=>{if(!i)return c2.moveTo(...p);const q=l[i-1];c2.quadraticCurveTo(q[0],q[1],(p[0]+q[0])/2,(p[1]+q[1])/2)});c2.lineTo(...l[l.length-1]);c2.stroke()};c2.lineCap=c2.lineJoin='round';c2.globalAlpha=alfa;const T=naTela();const X=alvoAp.length&&alfa===1?tr.map(t=>[alvoAp.includes(t),t.l.map(tela).filter(Boolean)]).filter(q=>q[0]&&q[1].length>1).map(q=>q[1]):[];for(const l of X)g(l,'#e5322d',19);for(const l of T)g(l,'#1f2140',11);for(const l of T)g(l,plano?.cor||'#ffc21a',7);for(const l of T)g(l,'rgba(255,255,255,.75)',2);c2.globalAlpha=1}
 
   // ---------- do traço ao brinquedo ----------
   let redeOk=false;const redeP=carregarRede().then(()=>redeOk=true).catch(()=>{});
@@ -155,17 +157,19 @@ export function iniciar(){
   let aviso='',avisoAte=0,trocaAte=0,dicaT=null;
   const avisar=(t,s=3)=>{aviso=t;avisoAte=tempo+s};
   function bot(t,f){const b=document.createElement('button');b.className='ades';b.textContent=t;b.onclick=f;return b}
-  function irPara(f){fase=f;$('abertura').hidden=f!=='abertura';$('topo').hidden=f==='abertura';$('pDes').hidden=f!=='desenho';$('pBri').hidden=f!=='brincar';$('troca').hidden=true;$('menu').hidden=true;$('bMenu').setAttribute('aria-expanded',false);if(f==='desenho'){$('bVolta').hidden=!brs.length;limparTraco()}alav.x=alav.y=0;teclas.clear();sobe=0;pego=null;if(f!=='brincar')som?.motor('',0);if(modo==='mesa')orbitar()}
+  function irPara(f){fase=f;$('abertura').hidden=f!=='abertura';$('topo').hidden=f==='abertura';$('pDes').hidden=f!=='desenho';$('pBri').hidden=f!=='brincar';$('pPre').hidden=f!=='preparo';$('chLapis').hidden=true;$('bMenu').hidden=f==='preparo';$('troca').hidden=true;$('menu').hidden=true;$('bMenu').setAttribute('aria-expanded',false);if(f==='desenho'){$('bVolta').hidden=!brs.length;limparTraco()}alav.x=alav.y=0;teclas.clear();sobe=0;pego=null;if(f!=='brincar')som?.motor('',0);if(modo==='mesa')orbitar()}
   function botoes(){const o=sel;$('bAcao').hidden=$('bSo').hidden=$('alav').hidden=!o;if(!o)return;$('bAcao').textContent=TIPOS[o.tipo].acao;$('bSo').setAttribute('aria-pressed',o.sozinho);$('bSo').hidden=o.tipo==='caixa';$('voo').hidden=!TIPOS[o.tipo].voa;$('tam').value=o.escala*100}
   function escolher(o){sel=o;botoes()}
   // o que a rede entendeu, com as outras apostas ao alcance de um toque
   function opcoes(o,r){const t=$('troca');t.innerHTML='';const s=document.createElement('span');s.textContent=o.tipo==='outro'?'Uma invenção sua!':`É ${artigo(o.tipo)}!`;t.append(s);const l=r.filter(q=>q.t!==o.tipo&&q.t!=='outro'&&q.p>.015).slice(0,2).map(q=>q.t);if(o.tipo!=='outro')l.push('outro');for(const q of l)t.append(bot(TIPOS[q].nome,()=>{virar(o,q);opcoes(o,r)}));t.hidden=false;trocaAte=tempo+8}
   function dica(){let t='';if(tempo<avisoAte)t=aviso;else if(fase==='superficie')t=lendo?'Medindo a superfície e os objetos':carga||'Aponte para a mesa, a bancada ou o chão e toque nela';
-    else if(fase==='desenho'&&!tr.length)t=modo==='ar'&&!M.sup.length?'Mova o celular devagar, mostrando a mesa e a borda':hl?'Desenhe com o indicador no ar, ou com o dedo na tela':'Desenhe com o dedo: carrinho, boneco, bicho, avião, bola';
+    else if(fase==='desenho'&&!tr.length)t=modo==='ar'&&!M.sup.length?'Mova o celular devagar, mostrando a mesa e a borda':hl&&!semImg?(dono?(nLapis<4?'Lápis ligado. Desenhe com a ponta do indicador e junte os dedos para desligar':''):'Junte indicador e polegar para ligar o lápis, ou desenhe com o dedo na tela'):'Desenhe com o dedo: carrinho, boneco, bicho, avião, bola';
+    else if(fase==='desenho'&&tempo-vistaMao<.5&&!dono&&nApaga<2&&nLapis&&nLapis<6)t='Junte os dedos para continuar. Para apagar, acene com 3 dedos sobre o traço';
     else if(fase==='brincar'&&brs.length&&$('troca').hidden&&nDica<9)t=celular?'Ele espera o seu comando: use a alavanca':'Ele espera o seu comando: use a alavanca ou as setas. Espaço faz a ação';
     if(t!==dicaT){dicaT=t;if(fase==='brincar'&&t)setTimeout(()=>nDica=9,9000);$('dica').textContent=t}
+    const lp=fase==='desenho'&&tempo-vistaMao<.5&&!!maos.length;if($('chLapis').hidden===lp)$('chLapis').hidden=!lp;if(lp){const q=dono?'Lápis ligado':maos.some(m=>m.ap)?'Apagador':'Lápis desligado';if($('chLapis').textContent!==q){$('chLapis').textContent=q;$('chLapis').dataset.on=!!dono}}
     if(!$('troca').hidden&&tempo>trocaAte)$('troca').hidden=true;
-    const p=fase==='desenho'&&tr.length&&!aberto?lim((tempo-ultimo)/automatico,0,1):0;$('bPronto').style.backgroundImage=p?`linear-gradient(90deg,#a81713 ${p*100}%,transparent ${p*100}%)`:'';if(p>=1)terminar()}
+    const p=fase==='desenho'&&tr.length&&!aberto&&!dono?lim((tempo-ultimo)/automatico,0,1):0;$('bPronto').style.backgroundImage=p?`linear-gradient(90deg,#a81713 ${p*100}%,transparent ${p*100}%)`:'';if(p>=1)terminar()}
   let nDica=0;
 
   // ---------- toque ----------
@@ -201,26 +205,74 @@ export function iniciar(){
   function ligarSom(){const C=window.AudioContext||window.webkitAudioContext;if(!C||ac){ac?.resume();return}ac=new C();som=criarSom(ac);ac.resume()}
 
   // ---------- mãos ----------
-  let hl=null,carga='',maos=[],vistaMao=0;
+  let hl=null,maoFalhou=false,carga='',maos=[],vistaMao=0;
   async function abrirMaos(){try{const{M:T,fs}=await abrirVisao(),op=d=>({baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',delegate:d},runningMode:'VIDEO',numHands:2,minHandDetectionConfidence:.5,minHandPresenceConfidence:.5,minTrackingConfidence:.5});
-      try{hl=await T.HandLandmarker.createFromOptions(fs,op('GPU'))}catch(e){hl=await T.HandLandmarker.createFromOptions(fs,op('CPU'))}}catch(e){hl=null}}
-  let relMP=0;function detectar(img){relMP=Math.max(relMP+1,performance.now());try{return hl.detectForVideo(img,relMP).landmarks||[]}catch(e){return[]}}
-  // lm: pontos de 0 a 1; paraTela leva o ponto da imagem à tela
-  function lerMaos(L,paraTela,razao){const ant=maos;maos=L.map(lm=>{const p=lm.map(q=>paraTela(q.x,q.y)),D=(a,b)=>Math.hypot((lm[a].x-lm[b].x)*razao,lm[a].y-lm[b].y),est=(t,m)=>D(0,t)>D(0,m)*1.12,tam=D(0,9)||.1;
-      const m={p,aponta:est(8,6)&&!est(12,10)&&!est(16,14),pinca:D(4,8)<tam*.32,cru:lm,t:tempo};let v=null,vd=W*.22;for(const a of ant){const d=Math.hypot(a.p[9][0]-p[9][0],a.p[9][1]-p[9][1]);if(d<vd){vd=d;v=a}}
-      if(v){const q=Math.hypot(v.p[8][0]-p[8][0],v.p[8][1]-p[8][1]),k=lim(.28+q/W*9,.28,1);m.p=p.map((c,i)=>[mix(v.p[i][0],c[0],k),mix(v.p[i][1],c[1],k)]);m.des=v.des;m.fora=v.fora;m.on=v.on;m.wp=v.wp;m.tw=v.tw;m.garra=v.garra}m.pinca=m.pinca||v?.garra&&D(4,8)<tam*.5;return m});if(maos.length)vistaMao=tempo;gestos()}
-  function gestos(){
-    if(fase==='desenho'){const m=maos.find(q=>q.on)||maos.find(q=>q.aponta);if(m){if(m.aponta){m.des=(m.des||0)+1;m.fora=0}else m.fora=(m.fora||0)+1;const[x,y]=m.p[8];if(!m.on&&m.des>=3){m.on=true;comecarTraco('dedo',x,y)}else if(m.on&&m.fora>=4){m.on=false;m.des=0;largarTraco('dedo')}else if(m.on&&!m.fora)riscar('dedo',x,y)}else if(aberto?.id==='dedo')largarTraco('dedo')}
+      try{hl=await T.HandLandmarker.createFromOptions(fs,op('GPU'))}catch(e){hl=await T.HandLandmarker.createFromOptions(fs,op('CPU'))}}catch(e){hl=null;maoFalhou=true}}
+  let relMP=0,mundoMP=null;function detectar(img){relMP=Math.max(relMP+1,performance.now());try{const q=hl.detectForVideo(img,relMP);mundoMP=q.worldLandmarks;return q.landmarks||[]}catch(e){mundoMP=null;return[]}}
+  // o que a pessoa informou no preparo fica só neste aparelho
+  let perfil={};try{perfil=JSON.parse(localStorage.getItem('brinquedo-perfil'))||{}}catch(e){}const guardar=()=>{try{localStorage.setItem('brinquedo-perfil',JSON.stringify(perfil))}catch(e){}};
+  const gancho={...PADRAO,...(perfil.fecha&&perfil.abre?{fecha:perfil.fecha,abre:perfil.abre}:{})};
+  // lm: pontos de 0 a 1; paraTela leva o ponto da imagem à tela. Uma mão que some por instantes volta com o lápis como estava
+  let sumidas=[],dono=null,alvoAp=[];
+  function lerMaos(L,paraTela,razao,mundo){const ant=[...maos,...sumidas].filter(a=>tempo-a.t<.5),usadas=new Set();maos=L.map((lm,i)=>{const p=lm.map(q=>paraTela(q.x,q.y)),un=palma(p),f=forma(lm,mundo?.[i],razao);let v=null,vd=Math.max(W*.22,un*1.5);
+      for(const a of ant){if(usadas.has(a))continue;const d=Math.hypot(a.p[9][0]-p[9][0],a.p[9][1]-p[9][1]);if(d<vd){vd=d;v=a}}if(!v&&L.length===1&&dono){v=ant.find(a=>a.lapis===dono);if(v)v={...v,orig:v,filtro:null}}// a única mão à vista pulou longe: é a mesma que segurava o lápis
+      if(v)usadas.add(v.orig||v);
+      const m={f,un,t:tempo,filtro:v?.filtro||new Filtro(),lapis:v?.lapis||new Lapis(gancho),aceno:v?.aceno||new Aceno(),wp:v?.wp,tw:v?.tw,garra:v?.garra};m.p=m.filtro.passo(p,tempo,un);m.pinca=f.r<gancho.fecha&&f.firme||!!v?.garra&&f.r<gancho.abre;return m});
+    sumidas=ant.filter(a=>!usadas.has(a));if(maos.length)vistaMao=tempo;gestos()}
+  const tremer=ms=>{try{navigator.vibrate?.(ms)}catch(e){}};
+  function soltarLapis(corte){if(aberto?.id==='dedo'){if(corte!=null)recuar(corte);largarTraco('dedo')}}
+  function gestos(){alvoAp=[];
+    if(fase==='preparo')return passoMao();
+    if(fase==='desenho'){if(dono&&!dono.on)dono=null;if(dono&&![...maos,...sumidas].some(m=>m.lapis===dono)){dono.zera();dono=null;soltarLapis()}for(const m of maos){const[x,y]=m.p[8];if(dono&&dono!==m.lapis)continue;const o=m.lapis.passo(m.f,[x,y],m.un,tempo);
+        if(o.liga){dono=m.lapis;ultimo=tempo;som?.lapis(true);tremer(25);nLapis++}
+        if(o.desliga){dono=null;soltarLapis(o.corte);ultimo=tempo;som?.lapis(false);tremer(15)}
+        if(o.levanta)soltarLapis();if(o.risca){if(aberto&&aberto.id!=='dedo')continue;aberto?riscar('dedo',x,y):comecarTraco('dedo',x,y)}
+        if(m.f.tres&&!m.lapis.on){ultimo=Math.max(ultimo,tempo-1);const c=[8,12,16].reduce((a,i)=>[a[0]+m.p[i][0]/3,a[1]+m.p[i][1]/3],[0,0]),raioAp=m.un*.42;m.ap=[c,raioAp];const v=m.aceno.passo(c,m.un,tempo);alvoAp.push(...tocados(m.aceno.h.map(q=>q[1]),raioAp));if(v)apagarTracos(tocados(v,raioAp))}}}
+    else if(dono){dono.zera();dono=null}
     M.maos=[];if(fase!=='brincar'){return}
     for(const m of maos){const[x,y]=[(m.p[4][0]+m.p[8][0])/2,(m.p[4][1]+m.p[8][1])/2];if(m.pinca){if(!m.garra){const o=pegavel(x,y,1.1);m.garra=true;if(o&&!pego)agarrar(o,'dedo',x,y)}if(pego?.id==='dedo')levar(x,y)}else{if(m.garra&&pego?.id==='dedo')largar();m.garra=false}
       if(m.garra)continue;const s=M.sup.find(q=>!q.infinita)||M.sup[0];if(!s)continue;const yb=s.y+.03,wp={};for(const i of[4,8,12,16,20,6,10,14,18]){const r=raio(...m.p[i]);if(r.y>-.05)continue;const z=(yb-olho.y)/r.y;if(z<.05||z>3)continue;const p=olho.clone().addScaledVector(r,z),a=m.wp?.[i],dt=Math.max(.02,tempo-(m.tw||0));wp[i]=p;const v=a&&dt<.3?p.clone().sub(a).multiplyScalar(1/dt):V();if(v.length()>1.5)v.setLength(1.5);M.maos.push({p,v,r:.013})}m.wp=wp;m.tw=tempo}
     if(!maos.some(m=>m.pinca)&&pego?.id==='dedo')largar()}
-  function desenharMaos(){if(tempo-vistaMao>.4){if(maos.length){maos=[];M.maos=[];if(aberto?.id==='dedo')largarTraco('dedo');if(pego?.id==='dedo')largar()}return}
-    for(const m of maos){const[x,y]=m.p[8];c2.lineWidth=3;c2.strokeStyle='#1f2140';c2.fillStyle=fase==='desenho'?(m.on?'#e5322d':m.aponta?'#ffc21a':'rgba(255,250,240,.7)'):(m.garra?'#e5322d':'rgba(255,250,240,.75)');c2.beginPath();c2.arc(x,y,m.on?10:8,0,7);c2.fill();c2.stroke();if(fase==='brincar')for(const i of[4,12,16,20]){c2.beginPath();c2.arc(m.p[i][0],m.p[i][1],5,0,7);c2.fill();c2.stroke()}}}
+  // traços que o caminho dos dedos alcança
+  function tocados(cam_,R){return tr.filter(t=>t!==aberto&&t.l.some(q=>{const a=tela(q);return a&&cam_.some(c=>Math.hypot(c[0]-a[0],c[1]-a[1])<R)}))}
+  function apagarTracos(l){if(!l.length)return;tr=tr.filter(t=>!l.includes(t));alvoAp=[];ultimo=tempo+1.5;nApaga++;som?.apaga();tremer(30);if(!tr.length)plano=null}
+  let nLapis=0,nApaga=0;
+  function desenharMaos(){if(tempo-vistaMao>.5){if(maos.length||sumidas.length||dono){maos=[];sumidas=[];M.maos=[];alvoAp=[];if(dono){dono=null;soltarLapis();if(fase==='desenho')avisar('Perdi a sua mão de vista. Junte os dedos para ligar o lápis de novo',3)}if(pego?.id==='dedo')largar()}return}
+    const bola=(x,y,r,c)=>{c2.fillStyle=c;c2.beginPath();c2.arc(x,y,r,0,7);c2.fill();c2.stroke()};
+    for(const m of maos){const[x,y]=m.p[8];c2.lineWidth=3;c2.strokeStyle='#1f2140';if(fase==='preparo'){esqueleto(c2,m.p,m.un*.05);continue}
+      if(fase==='desenho'){if(m.ap){c2.globalAlpha=.3;bola(...m.ap[0],m.ap[1],'#fffaf0');c2.globalAlpha=1;continue}if(dono&&dono!==m.lapis)continue;
+        if(m.lapis.on){bola(x,y,11,plano?.cor||cor||'#ffc21a');bola(x,y,3,'#1f2140')}else{const k=lim((m.f.r-gancho.fecha)/(1-gancho.fecha),0,1),[a,b]=m.p[4];c2.globalAlpha=.75;c2.setLineDash([5,6]);c2.beginPath();c2.moveTo(a,b);c2.lineTo(x,y);c2.stroke();c2.setLineDash([]);c2.globalAlpha=1;bola(a,b,6,'#fffaf0');bola(x,y,8+(1-k)*3,'#fffaf0')}continue}
+      bola(x,y,8,m.garra?'#e5322d':'rgba(255,250,240,.75)');for(const i of[4,12,16,20])bola(...m.p[i],5,m.garra?'#e5322d':'rgba(255,250,240,.75)')}}
+  function esqueleto(c,p,e){c.lineCap='round';for(const[k,w]of[['#1f2140',e*2.4],['#ffc21a',e]]){c.strokeStyle=k;c.lineWidth=w;c.beginPath();for(const[a,b]of OSSOS){c.moveTo(...p[a]);c.lineTo(...p[b])}c.stroke()}c.fillStyle='#e5322d';for(const i of[4,8,12,16,20]){c.beginPath();c.arc(...p[i],e*1.5,0,7);c.fill()}}
+
+  // ---------- preparo opcional: altura, mãos e ambiente ----------
+  let etapa='',preparando=false,pose=0,segura=0,medidasMao=[],tEtapa=0,abertaR=0,antesMao=0;
+  const POSES=[['aberta','Abra a mão na frente da câmera',f=>f.aberta&&f.r>.6],['gancho','Junte o indicador e o polegar',f=>f.r<.46&&f.firme],['tres','Mostre três dedos',f=>f.tres]];
+  function irEtapa(e){etapa=e;avisoAte=0;$('preBarra').style.width=0;tEtapa=tempo;segura=0;if(fase!=='preparo')irPara('preparo');const n={altura:1,maos:2,ambiente:3}[e];$('preN').textContent=`${n} de 3`;$('fAlt').hidden=e!=='altura';$('preMao').hidden=e!=='maos';$('bPula').hidden=e==='altura';$('bPula').textContent=e==='maos'?'Pular as mãos':'Refazer';$('bSegue').hidden=e==='maos';$('bSegue').disabled=false;
+    if(e==='altura'){$('preT').textContent='Qual é a sua altura?';$('preD').textContent='Serve para calcular o tamanho dos brinquedos na câmera comum. Pode deixar em branco.';$('bSegue').textContent=usaAR?'Continuar':'Continuar e ligar a câmera'}
+    if(e==='maos'){pose=0;medidasMao=[];mostrarPose()}
+    if(e==='ambiente'){$('preT').textContent='O seu ambiente';$('bSegue').textContent='Começar'}}
+  function mostrarPose(){segura=0;medidasMao=[];tEtapa=tempo;$('preT').textContent=POSES[pose][1];const c=$('preMao'),x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);const e=c.height*.44;esqueleto(x,boneco(POSES[pose][0]).map(([a,b])=>[c.width*.54+a*e,c.height*.94-b*e]),c.height*.032);textoMao()}
+  function textoMao(){const t=segura>0?'Isso. Segure assim':!hl?(maoFalhou?'O leitor de mãos não abriu neste aparelho. Dá para desenhar com o dedo na tela.':'Carregando o leitor de mãos'):semImg?'Este navegador não entrega a imagem da câmera aqui. Dá para desenhar com o dedo na tela.':tempo-tEtapa>9?'Não estou conseguindo ler. Afaste a mão até uns 40 cm e procure mais luz.':['Mantenha a mão a uns 40 cm do celular.','Como um gancho. É assim que o lápis liga e desliga.','Com três dedos, acene sobre um traço para apagar.'][pose];if($('preD').textContent!==t)$('preD').textContent=t;$('preBarra').style.width=Math.min(100,segura/.7*100)+'%';if(!hl&&maoFalhou||semImg)$('bPula').textContent='Continuar'}
+  function passoMao(){if(etapa!=='maos')return;const m=maos.find(q=>POSES[pose][2](q.f)),dt=Math.min(.2,tempo-antesMao);antesMao=tempo;if(!m){segura=Math.max(0,segura-dt*2);return}segura+=dt;medidasMao.push(m.f.r);if(segura<.7)return;
+    const r=medidasMao.sort((a,b)=>a-b)[medidasMao.length>>1];som?.lapis(true);tremer(25);if(pose===0)abertaR=r;if(pose===1){Object.assign(gancho,ajustar(abertaR,r));perfil.fecha=gancho.fecha;perfil.abre=gancho.abre;guardar()}if(++pose<3)mostrarPose();else fimMaos()}
+  function fimMaos(){if(modo==='camera'){irPara('superficie');avisar('Agora aponte para a mesa ou o chão e toque nele',4)}else irEtapa('ambiente')}
+  // quanto da superfície já é conhecido, e quantos objetos há em cima
+  function resumo(){const L=M.sup.filter(s=>!s.infinita);let m=null,a=0;for(const s of L){let n=0;for(const e of s.est)if(e)n++;if(n*s.c*s.c>a){a=n*s.c*s.c;m=s}}if(!m)return null;const v=new Uint8Array(m.est.length);let ob=0;for(let k0=0;k0<v.length;k0++){if(v[k0]||m.est[k0]!==2)continue;const f=[k0];v[k0]=1;let n=0;while(f.length){const k=f.pop(),i=k%m.n;n++;for(const[q,ok]of[[k-1,i>0],[k+1,i<m.n-1],[k-m.n,k>=m.n],[k+m.n,k<v.length-m.n]])if(ok&&!v[q]&&m.est[q]===2){v[q]=1;f.push(q)}}if(n*m.c*m.c>.0006)ob++}return{a,ob}}
+  let tRes=0;function passoPreparo(dt){if(fase!=='preparo')return;if(etapa==='maos')textoMao();if(etapa==='ambiente'&&(tRes-=dt)<0){tRes=.5;const q=resumo(),chao=modo==='ar'?lugar?.eChao&&!q:eChao,ob=q?q.ob===0?'nenhum objeto em cima':q.ob===1?'1 objeto em cima':`${q.ob} objetos em cima`:'';
+      const t=chao&&!q?'Achei o chão. Mostre também a mesa, se for brincar nela.':!q?'Mova o celular devagar, mostrando a mesa inteira e as bordas.':`${chao?'Chão':'Superfície'} de ${modo==='ar'?'':'cerca de '}${q.a.toFixed(q.a<.1?2:1).replace('.',',')} m² e ${ob}. ${modo==='ar'?'Continue mostrando as bordas para eu conhecer mais.':'O contorno amarelo é a borda.'}`;if($('preD').textContent!==t)$('preD').textContent=t;$('bSegue').disabled=!M.sup.length}}
+  function comecarPreparo(){demo=null;limparTudo();$('alt').value=perfil.altura||'';for(const q of document.querySelectorAll('[name=jeito]'))q.checked=q.value===(perfil.jeito||'sentado');irEtapa('altura')}
+  $('bPreparar').onclick=()=>{ligarSom();comecarPreparo()};
+  $('fAlt').onsubmit=e=>{e.preventDefault();$('bSegue').click()};
+  $('bSegue').onclick=async()=>{if(etapa==='altura'){let a=parseFloat($('alt').value.replace(',','.'));if(a&&a<3)a*=100;if($('alt').value.trim()&&!(a>=80&&a<=230)){$('preD').textContent='Confira a altura. Exemplo: 170, em centímetros.';$('alt').focus();return}
+      perfil.altura=a?Math.round(a):undefined;perfil.jeito=document.querySelector('[name=jeito]:checked').value;guardar();preparando=true;$('bSegue').disabled=true;$('preD').textContent='Abrindo a câmera';await $('bAbrir').onclick();preparando=false;if(modo==='mesa')irPara('abertura')}
+    else{etapa='';irPara(brs.length?'brincar':'desenho')}};
+  $('bPula').onclick=()=>{if(etapa==='maos')fimMaos();else if(modo==='camera')irPara('superficie');else{lugar?.planos.clear();lugar&&(lugar.sup=[],lugar.sujo=false);porSup([]);tRes=0}};
 
   // ---------- câmera comum ----------
   const vid=$('vid'),GR=160;let espelho=false,fluxo=null,incl=35,gq=null,prof=null,profOk=false,lendo=false,semente=null,supCam=null,eChao=false,ultimoV=-1,focal=1;
-  const alturaCam=()=>eChao?1.25:.45;
+  // celular na altura do peito: em pé, 78% da altura da pessoa; sentado, 26% dela acima do tampo
+  const alturaCam=()=>{const h=perfil.altura/100;return!h?eChao?1.25:.45:eChao?h*(perfil.jeito==='pe'?.78:.62):perfil.jeito==='pe'?lim(h*.78-.75,.25,.9):h*.26};
   function quadroVid(){const vw=vid.videoWidth||16,vh=vid.videoHeight||9,e=Math.max(W/vw,H/vh);return{vw,vh,e,x0:(W-vw*e)/2,y0:(H-vh*e)/2}}
   function lente(){const q=quadroVid();focal=q.e*Math.max(q.vw,q.vh)/2/Math.tan(32*RAD);cam.fov=2*Math.atan(H/2/focal)/RAD;cam.clearViewOffset();cam.updateProjectionMatrix()}
   const uvDe=(x,y)=>{const q=quadroVid(),u=(x-q.x0)/(q.vw*q.e);return[espelho?1-u:u,(y-q.y0)/(q.vh*q.e)]},telaDe=(u,v)=>{const q=quadroVid();if(espelho)u=1-u;return[q.x0+u*q.vw*q.e,q.y0+v*q.vh*q.e]};
@@ -246,7 +298,7 @@ export function iniciar(){
       txS.needsUpdate=true;const a=salaR;salaR=pm.fromScene(sala,.02);cena.environment=salaR.texture;a?.dispose()}catch(e){}}
   function semReflexo(){cena.environment=estudio.texture;luz.color.set('#fff3df')}
   let mostraSup=0,ultRef=null,ultCz=null,tMon=0;
-  async function tocarSuperficie(x,y){if(await ler(x,y,true)){som?.toque();const t=$('troca');irPara(brs.length?'brincar':'desenho');t.innerHTML='';const s=document.createElement('span');s.textContent=eChao?'Marcado como chão':'Marcada como mesa';t.append(s,bot(eChao?'É mesa':'É o chão',async()=>{eChao=!eChao;for(const o of[...brs])remover(o);posCam.set(0,alturaCam(),0);cam.position.copy(posCam);cam.updateMatrixWorld();lerOlho(cam);t.hidden=true;await ler(x,y,true)}));t.hidden=false;trocaAte=tempo+7}}
+  async function tocarSuperficie(x,y){if(await ler(x,y,true)){som?.toque();const t=$('troca');if(etapa==='ambiente'||etapa==='maos')irEtapa('ambiente');else irPara(brs.length?'brincar':'desenho');t.innerHTML='';const s=document.createElement('span');s.textContent=eChao?'Marcado como chão':'Marcada como mesa';t.append(s,bot(eChao?'É mesa':'É o chão',async()=>{eChao=!eChao;for(const o of[...brs])remover(o);posCam.set(0,alturaCam(),0);cam.position.copy(posCam);cam.updateMatrixWorld();lerOlho(cam);t.hidden=true;await ler(x,y,true)}));t.hidden=false;trocaAte=tempo+7}}
   async function reler(){if(!semente||lendo||modo!=='camera')return;const p=tela(semente);if(p&&p[0]>0&&p[0]<W&&p[1]>0&&p[1]<H)await ler(p[0],p[1],false)}
   // vigia a cena: se algo mudou e a imagem voltou a ficar parada, mede de novo
   const mini=document.createElement('canvas');mini.width=48;mini.height=36;const mx=mini.getContext('2d',{willReadFrequently:true});let claro=.5;
@@ -268,27 +320,27 @@ export function iniciar(){
   function poseCam(dt){if(gq)cam.quaternion.copy(gq);else cam.quaternion.setFromAxisAngle(V(1,0,0),-incl*RAD);if(ref){const d=posCam.distanceTo(posAlvo);posCam.lerp(posAlvo,d>.6?1:1-Math.exp(-dt*(7+d*60)))}cam.position.copy(posCam)}
 
   // ---------- realidade aumentada (Chrome no Android) ----------
-  let xr=null,refXR=null,fonteHit=null,ligacao=null,semImg=false,tProf=0,tRef=0,tMao=0,alvoImg=null,quadroImg=null,camImg=null;
+  let semCam=0,xr=null,refXR=null,fonteHit=null,ligacao=null,semImg=false,tProf=0,tRef=0,tMao=0,alvoImg=null,quadroImg=null,camImg=null;
   const temAR=navigator.xr?.isSessionSupported?.('immersive-ar').catch(()=>false)||Promise.resolve(false);
   async function abrirAR(){xr=await navigator.xr.requestSession('immersive-ar',{requiredFeatures:['hit-test','dom-overlay'],optionalFeatures:['plane-detection','depth-sensing','camera-access','local-floor'],domOverlay:{root:$('ui')},depthSensing:{usagePreference:['cpu-optimized'],dataFormatPreference:['luminance-alpha','float32']}});
-    rd.xr.enabled=true;rd.xr.setReferenceSpaceType('local');await rd.xr.setSession(xr);lugar=new LugarAR();semImg=false;xr.addEventListener('end',()=>{xr=null;fonteHit=null;ligacao=null;lugar=null;rd.xr.enabled=false;$('ui').classList.remove('ar');voltar()});
+    rd.xr.enabled=true;rd.xr.setReferenceSpaceType('local');await rd.xr.setSession(xr);lugar=new LugarAR();semImg=false;semCam=0;xr.addEventListener('end',()=>{xr=null;fonteHit=null;ligacao=null;lugar=null;rd.xr.enabled=false;$('ui').classList.remove('ar');voltar()});
     const v=await xr.requestReferenceSpace('viewer');fonteHit=await xr.requestHitTestSource({space:v}).catch(()=>null)}
   function passoAR(f,agora,dt){refXR=rd.xr.getReferenceSpace();const p=f.getViewerPose(refXR);if(!p)return;const view=p.views[0];lugar.lerPlanos(f,refXR);
     if(!lugar.temPlanos&&fonteHit)for(const h of f.getHitTestResults(fonteHit).slice(0,1)){const q=h.getPose(refXR);if(q&&q.transform.matrix[5]>.9){const t=q.transform.position;lugar.semear(t.x,t.y,t.z)}}
     if((tProf+=dt)>.16&&f.getDepthInformation){tProf=0;try{lugar.lerProfundidade(f.getDepthInformation(view),view,agora)}catch(e){}}
     if(lugar.sujo&&(tRef+=dt)>.4){tRef=0;const antes=M.sup;lugar.refazer(olho);if(antes.length!==lugar.sup.length||antes.some((s,i)=>s!==lugar.sup[i])){porSup(lugar.sup);if(!antes.length&&lugar.sup.length)mostraSup=3}else vistas.forEach(v=>v.refazer())}
     // o dedo no ar depende de o navegador liberar a imagem da câmera; o toque na tela funciona sempre
-    if(hl&&!semImg&&view.camera&&(tMao+=dt)>.066){tMao=0;try{const i=imagemXR(view);if(i)lerMaos(detectar(i),(u,v)=>[u*W,v*H],i.width/i.height)}catch(e){semImg=true}}}
+    if(hl&&!view.camera&&(semCam+=dt)>3)semImg=true;if(hl&&!semImg&&view.camera&&(tMao+=dt)>.066){tMao=0;try{const i=imagemXR(view);if(i)lerMaos(detectar(i),(u,v)=>[u*W,v*H],i.width/i.height,mundoMP)}catch(e){semImg=true}}}
   function imagemXR(view){const gl=rd.getContext();ligacao=ligacao||new XRWebGLBinding(xr,gl);const t=ligacao.getCameraImage(view.camera);if(!t)return null;const w=view.camera.width>=view.camera.height?320:Math.round(320*view.camera.width/view.camera.height),h=Math.round(w*view.camera.height/view.camera.width);
     if(!alvoImg||alvoImg.width!==w){alvoImg=new THREE.WebGLRenderTarget(w,h);const tx=new THREE.Texture();quadroImg={tx,s:new THREE.Scene(),c:new THREE.OrthographicCamera(-1,1,1,-1,0,1),px:new Uint8Array(w*h*4),im:new ImageData(w,h)};quadroImg.s.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({uniforms:{t:{value:tx}},vertexShader:'varying vec2 v;void main(){v=vec2(uv.x,1.-uv.y);gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:'varying vec2 v;uniform sampler2D t;void main(){gl_FragColor=texture2D(t,v);}',depthTest:false})))}
     const q=quadroImg,pr=rd.properties.get(q.tx);pr.__webglTexture=t;pr.__webglInit=true;const a=rd.getRenderTarget(),e=rd.xr.enabled,sa=rd.shadowMap.autoUpdate;rd.xr.enabled=false;rd.shadowMap.autoUpdate=false;rd.setRenderTarget(alvoImg);rd.render(q.s,q.c);rd.readRenderTargetPixels(alvoImg,0,0,w,h,q.px);rd.setRenderTarget(a);rd.xr.enabled=e;rd.shadowMap.autoUpdate=sa;q.im.data.set(q.px);return q.im}
 
   // ---------- entrar e sair ----------
   function limparTudo(){for(const o of[...brs])remover(o);limparTraco()}
-  function entrar(m){limparTudo();semReflexo();demo=null;modo=m;casa.visible=m==='mesa';vid.hidden=m!=='camera';$('ui').classList.toggle('ar',m==='ar');document.body.style.background=m==='ar'?'transparent':'';if(m==='mesa')porSup(supMesa());else porSup([]);irPara(m==='camera'?'superficie':'desenho');medidas();navigator.wakeLock?.request('screen').catch(()=>{});hl||m!=='mesa'&&abrirMaos()}
-  function voltar(){if(xr){xr.end();return}semReflexo();fluxo?.getTracks().forEach(t=>t.stop());fluxo=null;semente=supCam=ref=null;maos=[];M.maos=[];limparTudo();modo='mesa';casa.visible=true;vid.hidden=true;document.body.style.background='';porSup(supMesa());irPara('abertura');medidas();iniciarDemo()}
+  function entrar(m){limparTudo();semReflexo();demo=null;modo=m;casa.visible=m==='mesa';vid.hidden=m!=='camera';$('ui').classList.toggle('ar',m==='ar');document.body.style.background=m==='ar'?'transparent':'';if(m==='mesa')porSup(supMesa());else porSup([]);preparando?irEtapa('maos'):irPara(m==='camera'?'superficie':'desenho');medidas();navigator.wakeLock?.request('screen').catch(()=>{});hl||m!=='mesa'&&abrirMaos()}
+  function voltar(){if(xr){xr.end();return}semReflexo();fluxo?.getTracks().forEach(t=>t.stop());fluxo=null;semente=supCam=ref=null;maos=[];sumidas=[];dono=null;etapa='';M.maos=[];limparTudo();modo='mesa';casa.visible=true;vid.hidden=true;document.body.style.background='';porSup(supMesa());irPara('abertura');medidas();iniciarDemo()}
   const erroCam=e=>e.name==='NotAllowedError'?'A câmera está bloqueada. Libere a permissão no cadeado ao lado do endereço e tente de novo, ou brinque na mesa virtual.':e.name==='NotFoundError'?'Não encontrei uma câmera neste aparelho. Dá para brincar na mesa virtual.':e.name==='Sem'?'O navegador só libera a câmera em endereço https. Abra pelo link do app, ou brinque na mesa virtual.':'A câmera não abriu. Feche outros programas que a estejam usando e tente de novo.';
-  async function comum(){ligarSom();ligarGiro();const b=$('bAbrir');b.disabled=$('bCam').disabled=true;$('aviso').textContent='Abrindo a câmera';try{if(!navigator.mediaDevices?.getUserMedia)throw{name:'Sem'};await abrirCam();eChao=false;posCam.set(0,.45,0);ref=null;anc.zerar();entrar('camera');abrirProf();$('aviso').textContent=AVISO}catch(e){$('aviso').textContent=erroCam(e)}finally{b.disabled=$('bCam').disabled=false}}
+  async function comum(){ligarSom();ligarGiro();const b=$('bAbrir');b.disabled=$('bCam').disabled=true;$('aviso').textContent='Abrindo a câmera';try{if(!navigator.mediaDevices?.getUserMedia)throw{name:'Sem'};await abrirCam();eChao=false;posCam.set(0,alturaCam(),0);ref=null;anc.zerar();entrar('camera');abrirProf();$('aviso').textContent=AVISO}catch(e){$('aviso').textContent=erroCam(e)}finally{b.disabled=$('bCam').disabled=false}}
   const AVISO=$('aviso').textContent;let usaAR=false;temAR.then(s=>{usaAR=!!s;if(s){$('bAbrir').textContent='Brincar no lugar real';$('bCam').hidden=false}});
   $('bAbrir').onclick=async()=>{if(!usaAR)return comum();ligarSom();$('bAbrir').disabled=true;try{await abrirAR();entrar('ar');$('aviso').textContent=AVISO}catch(e){xr?.end?.();xr=null;rd.xr.enabled=false;$('aviso').textContent=e.name==='NotAllowedError'?'A realidade aumentada foi recusada. Toque de novo e permita, ou use a câmera comum.':'A realidade aumentada não abriu neste aparelho. Use a câmera comum.'}$('bAbrir').disabled=false};
   $('bCam').onclick=comum;$('bMesa').onclick=()=>{ligarSom();entrar('mesa')};$('bSair').onclick=voltar;
@@ -309,20 +361,20 @@ export function iniciar(){
   // ---------- laço ----------
   let ant=0,soma=0,qt=0;
   function quadro(agora,dt,f){tempo+=dt;
-    if(modo==='camera'){poseCam(dt);lerOlho(cam);acompanhar(dt);vigiar(dt);if(hl&&vid.readyState>=2&&vid.currentTime!==ultimoV){ultimoV=vid.currentTime;lerMaos(detectar(vid),(u,v)=>telaDe(u,v),vid.videoWidth/vid.videoHeight)}}
+    if(modo==='camera'){poseCam(dt);lerOlho(cam);acompanhar(dt);vigiar(dt);if(hl&&vid.readyState>=2&&vid.currentTime!==ultimoV){ultimoV=vid.currentTime;lerMaos(detectar(vid),(u,v)=>telaDe(u,v),vid.videoWidth/vid.videoHeight,mundoMP)}}
     else if(modo==='ar'&&xr&&f){const c=rd.xr.getCamera();if(c.cameras.length)c.projectionMatrix.copy(c.cameras[0].projectionMatrix);lerOlho(c.cameras[0]||c);passoAR(f,agora,dt)}
     else{if(fase==='abertura'&&!matchMedia('(prefers-reduced-motion:reduce)').matches){orb.a=.5+Math.sin(tempo*.12)*.22;orbitar()}lerOlho(cam)}
     if(fase==='abertura')passoDemo(dt);
-    passoBrinquedos(dt);mostraSup=Math.max(0,mostraSup-dt);const vz=fase==='superficie'?0:Math.max(suave(0,.8,mostraSup),fase==='desenho'?.35:0);for(const v of vistas)v.mostrar(vz,tempo);
+    passoPreparo(dt);passoBrinquedos(dt);mostraSup=Math.max(0,mostraSup-dt);const vz=fase==='superficie'?0:fase==='preparo'?1:Math.max(suave(0,.8,mostraSup),fase==='desenho'?.35:0);for(const v of vistas)v.mostrar(vz,tempo);
     // a luz e a sombra acompanham os brinquedos
     const a=sel?.c?.p||(semente&&modo==='camera'?semente:modo==='ar'?olho.clone().addScaledVector(frente,.7):foco);luz.target.position.lerp(V(a.x,(M.sup[0]?.y||0),a.z),modo==='mesa'?0:.05);luz.position.copy(luz.target.position).add(V(-.55,1.7,.75));rd.toneMappingExposure=modo==='camera'?mix(.55,1,suave(.05,.6,claro)):1.05;
     c2.clearRect(0,0,W,H);if(tr.length)desenharTraco();
     for(const o of brs)if(o.fase==='nascendo'&&o.tracos&&o.t<.7){const t=tr,p=plano;tr=o.tracos;plano=o.plano;desenharTraco(1-suave(.15,.7,o.t));tr=t;plano=p}
-    if(modo!=='mesa')desenharMaos();dica();rd.render(cena,cam)}
+    if(modo!=='mesa'||maos.length)desenharMaos();dica();rd.render(cena,cam)}
   function laco(agora,f){const real=(agora-ant)/1000;ant=agora;if(!(real>0))return;quadro(agora,Math.min(real,.08),f);if(real<.5&&!rd.xr.isPresenting){soma+=real;if(++qt===45){if(soma/qt>.030&&dpr>.8){dpr=Math.max(.8,dpr*.8);poupar();medidas()}soma=qt=0}}}
   addEventListener('resize',medidas);montarMesa();porSup(supMesa());medidas();iniciarDemo();
   // prepara os materiais aos poucos, em segundo plano, para o primeiro brinquedo de cada tipo não engasgar
   const quentes=[];(async()=>{for(const t of['carro','boneco','urso','trem','neve','barco','disco','bola','outro']){await new Promise(f=>setTimeout(f,350));const m=montar(t,{w:1,h:1,rodas:[],tracos:[[[-.3,.1],[.3,.1],[.3,.8],[-.3,.8],[-.3,.1]]]});quentes.push(m);try{await rd.compileAsync(m.G,cam,cena)}catch(e){}}})();
   if('serviceWorker' in navigator&&location.hostname.endsWith('github.io'))navigator.serviceWorker.register('../sw.js').catch(()=>{});
-  const teste=new URLSearchParams(location.search).has('teste');if(teste)window.app={rd,quadro,M,brs,entrar,comum,ler,terminar,nascer,classificar,naTela,comecarTraco,riscar,largarTraco,tela,tocar,irPara,escolher,agir,alav,cam,lerMaos,telaDe,uvDe,redeP,orb,orbitar,remover,trazer,virar,abrirAR,DEMOS,V,get sel(){return sel},get fase(){return fase},get modo(){return modo},get tempo(){return tempo},get lugar(){return lugar},get hl(){return hl},get profOk(){return profOk},get semProf(){return semProf},get supCam(){return supCam},set incl(v){incl=v},set gq(v){gq=v},pausar(){rd.setAnimationLoop(null)}};
+  const teste=new URLSearchParams(location.search).has('teste');if(teste)window.app={rd,quadro,M,brs,entrar,comum,ler,terminar,nascer,classificar,naTela,comecarTraco,riscar,largarTraco,tela,tocar,irPara,escolher,agir,alav,cam,lerMaos,gancho,perfil,get dono(){return dono},get tr(){return tr},get etapa(){return etapa},get pose(){return pose},alturaCam,telaDe,uvDe,redeP,orb,orbitar,remover,trazer,virar,abrirAR,DEMOS,V,get sel(){return sel},get fase(){return fase},get modo(){return modo},get tempo(){return tempo},get lugar(){return lugar},get hl(){return hl},get profOk(){return profOk},get semProf(){return semProf},get supCam(){return supCam},set incl(v){incl=v},set gq(v){gq=v},pausar(){rd.setAnimationLoop(null)}};
   rd.setAnimationLoop(laco)}
