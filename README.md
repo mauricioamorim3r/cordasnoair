@@ -25,3 +25,26 @@ Outra experiência, na pasta [`universo/`](universo/), que fica em https://mauri
 - Sem câmera: pressione e segure na tela para criar.
 
 Imagens e sons são gerados na hora (`shaders.js` e `som.js`); gestos e cena ficam em `cena.js`.
+
+## Brinquedo no ar
+
+Desenhe um brinquedo à mão livre e ele vira um objeto 3D pintado e animado, que anda no lugar visto pela câmera. Fica na pasta [`brinquedos/`](brinquedos/), em https://mauricioamorim3r.github.io/cordasnoair/brinquedos/
+
+- Desenhar: indicador esticado no ar, na frente da câmera, ou dedo na tela.
+- Reconhece 18 desenhos: carrinho, caminhonete, ônibus, trem, avião, helicóptero, barco, disco voador, boneco, boneco de neve, ursinho, cachorro, gato, coelho, pato, cavalo, bola e caixa surpresa. O que ele não reconhece vira uma "invenção", com o volume do próprio traço. Se errar, toque em outra opção.
+- Dirigir: alavanca, botão de ação, subir e descer para o que voa, ou "Anda sozinho". No teclado: setas, espaço, E e Q. Arraste para levar a outro lugar; dois dedos mudam o tamanho.
+- O brinquedo bate em objetos, empurra outros brinquedos e cai ao passar da borda.
+
+Três modos:
+
+| Modo | Onde | Superfície e borda |
+|---|---|---|
+| Lugar real | Chrome no Android com realidade aumentada (ARCore) | Planos e profundidade medidos pelo aparelho |
+| Câmera comum | Qualquer navegador com câmera | Estimadas de uma imagem; toque na mesa para medir. Baixa 27 MB na primeira vez |
+| Mesa virtual | Qualquer navegador | Mesa desenhada, sem câmera |
+
+A imagem da câmera é processada no aparelho e não é enviada.
+
+Arquivos: `app.js` (telas, traço, controles e câmera), `reconhecer.js` com `rede.json` e `rede.bin` (reconhecedor), `brinquedos.js` (modelos), `fisica.js`, `ambiente.js` e `olho3d.js` (superfícies), `som.js`.
+
+Créditos: reconhecedor treinado com [Quick, Draw!](https://github.com/googlecreativelab/quickdraw-dataset) (Google, CC BY 4.0); profundidade com Depth Anything V2 Small (Apache 2.0); mãos com MediaPipe (Apache 2.0); three.js (MIT).
