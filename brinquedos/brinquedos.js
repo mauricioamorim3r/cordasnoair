@@ -2,6 +2,7 @@
 // Unidades: o maior lado do desenho vale 1. Base em y=0. O brinquedo olha para +X.
 import * as THREE from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
+import {tintas,pelagem} from './materiais.js';
 const lim=(x,a,b)=>Math.max(a,Math.min(b,x)),mix=(a,b,k)=>a+(b-a)*k,PI=Math.PI;
 const vec=(x,y,z)=>new THREE.Vector3(x,y,z);
 
@@ -28,23 +29,11 @@ export const TIPOS={
   outro:{nome:'invenção',fem:1,cor:'#19b38c',a:[.3,3],jeito:'pe',tam:.18,acao:'Pular'}
 };
 
-// ---------- tinta ----------
-// Todo material do brinquedo começa como massinha clara; a tinta sobe de baixo para cima.
-function tintas(){const u={uTinta:{value:-1},uInv:{value:new THREE.Matrix4()}},lista=[];
-  const m=(cor,rug=.38,ex={})=>{const k=new THREE.MeshStandardMaterial(Object.assign({color:cor,roughness:rug,metalness:0},ex));
-    k.onBeforeCompile=s=>{Object.assign(s.uniforms,u);
-      s.vertexShader='varying vec3 vLoc;uniform mat4 uInv;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvLoc=(uInv*modelMatrix*vec4(transformed,1.)).xyz;');
-      s.fragmentShader='varying vec3 vLoc;uniform float uTinta;\n'+s.fragmentShader.replace('#include <dithering_fragment>',`#include <dithering_fragment>
-        if(uTinta<2.){float e=vLoc.y+.05*sin(vLoc.x*19.+uTinta*9.)+.03*sin(vLoc.z*31.+vLoc.x*43.)-uTinta;float l=dot(gl_FragColor.rgb,vec3(.3,.5,.2));
-        vec3 massa=vec3(.90,.87,.82)*(.45+.6*smoothstep(0.,.9,l+.25));gl_FragColor.rgb=mix(gl_FragColor.rgb,massa,smoothstep(0.,.02,e));gl_FragColor.a=mix(gl_FragColor.a,1.,smoothstep(0.,.02,e));gl_FragColor.rgb+=vec3(1.,.85,.4)*exp(-e*e*900.)*.7;}`)};
-    k.customProgramCacheKey=()=>'tinta';lista.push(k);return k};
-  return{m,u,lista}}
-
 const tom=(c,l,s=1)=>{const k=new THREE.Color(c),h={};k.getHSL(h);return k.setHSL(h.h,lim(h.s*s,0,1),lim(h.l*l,0,1))};
 const contraste=c=>{const h={};new THREE.Color(c).getHSL(h);return h.l>.62?new THREE.Color('#2b3350'):new THREE.Color('#fff3dc')};
 
 // ---------- peças ----------
-const add=(G,g,m,x=0,y=0,z=0)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=true;G.add(o);return o};
+const add=(G,g,m,x=0,y=0,z=0)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;G.add(o);pelagem(o);return o};
 const caixa=(w,h,d,r)=>new RoundedBoxGeometry(w,h,d,4,Math.min(r,w/2.01,h/2.01,d/2.01));
 const esf=(r,a=28)=>new THREE.SphereGeometry(r,a,Math.round(a*.7));
 const cil=(r1,r2,h,n=28)=>new THREE.CylinderGeometry(r1,r2,h,n);
@@ -55,14 +44,19 @@ function perfil(pts,prof,b=.02,curvo=false){const s=new THREE.Shape();if(curvo)s
 function redondo(p,r){const o=[];for(let i=0;i<p.length;i++){const a=p[(i+p.length-1)%p.length],b=p[i],c=p[(i+1)%p.length],u=[a[0]-b[0],a[1]-b[1]],v=[c[0]-b[0],c[1]-b[1]],U=Math.hypot(...u),W=Math.hypot(...v),k=Math.min(r,U*.45,W*.45);
     const A=[b[0]+u[0]/U*k,b[1]+u[1]/U*k],C=[b[0]+v[0]/W*k,b[1]+v[1]/W*k];for(let t=0;t<=1.001;t+=.2)o.push([(1-t)**2*A[0]+2*t*(1-t)*b[0]+t*t*C[0],(1-t)**2*A[1]+2*t*(1-t)*b[1]+t*t*C[1]])}return o}
 
-function roda(T,r,larg,cor){const G=new THREE.Group(),p=T.m('#1d1c20',.85),c=T.m(cor||'#f2efe6',.3),e=T.m('#8d9098',.3);
-  const pneu=[];for(let i=0;i<=10;i++){const a=-PI/2+PI*i/10;pneu.push(new THREE.Vector2(r*(.80+.20*Math.pow(Math.cos(a),.5)),Math.sin(a)*larg/2))}
-  const g=new THREE.LatheGeometry([new THREE.Vector2(r*.6,-larg*.42),...pneu,new THREE.Vector2(r*.6,larg*.42)],30);g.rotateX(PI/2);add(G,g,p);
-  const d=cil(r*.64,r*.64,larg*.84,26);d.rotateX(PI/2);add(G,d,c);for(let i=0;i<5;i++){const f=cil(r*.11,r*.11,larg*.9,10);f.rotateX(PI/2);const a=i*PI*.4;add(G,f,e,Math.cos(a)*r*.38,Math.sin(a)*r*.38,0)}
-  const q=cil(r*.17,r*.17,larg*.98,16);q.rotateX(PI/2);add(G,q,e);return G}
+function roda(T,r,larg,cor){const G=new THREE.Group(),p=T.m('#19191b',.92),me=T.m(cor||'#c9cdd4',.22,cor?{tx:'pintura'}:{metalness:1}),e=T.m('#26272b',.5),ch=T.m('#d5d8de',.18,{metalness:1});
+  const pneu=[];for(let i=0;i<=12;i++){const a=-PI/2+PI*i/12;pneu.push(new THREE.Vector2(r*(.79+.21*Math.pow(Math.max(0,Math.cos(a)),.38)),Math.sin(a)*larg/2))}
+  const g=new THREE.LatheGeometry([new THREE.Vector2(r*.62,-larg*.40),new THREE.Vector2(r*.66,-larg*.47),...pneu,new THREE.Vector2(r*.66,larg*.47),new THREE.Vector2(r*.62,larg*.40)],36);g.rotateX(PI/2);add(G,g,p);
+  // sulcos da banda de rodagem
+  const n=22,bl=new RoundedBoxGeometry(r*.17,r*.05,larg*.30,1,r*.012),gomo=new THREE.InstancedMesh(bl,p,n*2),mm=new THREE.Matrix4(),q=new THREE.Quaternion();for(let i=0;i<n*2;i++){const a=(i>>1)/n*PI*2+(i&1?PI/n:0);q.setFromAxisAngle(vec(0,0,1),a-PI/2);mm.compose(vec(Math.cos(a)*r*.985,Math.sin(a)*r*.985,(i&1?1:-1)*larg*.17),q,vec(1,1,1));gomo.setMatrixAt(i,mm)}G.add(gomo);
+  const ar=new THREE.LatheGeometry([[.50,-.30],[.60,-.44],[.655,-.47],[.67,-.42],[.60,-.30],[.60,.30],[.67,.42],[.655,.47],[.60,.44],[.50,.30]].map(q=>new THREE.Vector2(q[0]*r,q[1]*larg)),32);ar.rotateX(PI/2);add(G,ar,me);
+  const d=cil(r*.56,r*.56,larg*.40,28);d.rotateX(PI/2);add(G,d,e);
+  for(let i=0;i<5;i++){const f=caixa(r*.46,r*.15,larg*.74,r*.035);f.translate(r*.33,0,0);const o=add(G,f,me);o.rotation.z=i*PI*.4}
+  const c=cil(r*.17,r*.17,larg*.84,18);c.rotateX(PI/2);add(G,c,me);const z=cil(r*.09,r*.11,larg*.92,6);z.rotateX(PI/2);add(G,z,ch);return G}
 // quatro rodas (ou mais) nas posições desenhadas
 function rodas(G,T,xs,r,larg,z,cor){const o=[];for(const x of xs)for(const s of[1,-1]){const w=roda(T,r,larg,cor);w.position.set(x,r,s*z);G.add(w);o.push(w)}return o}
-function olhos(G,T,x,y,z,r,dz,vira=0){const b=T.m('#ffffff',.2),p=T.m('#17151c',.15),o=[];for(const s of[1,-1]){const e=new THREE.Group();e.position.set(x,y,z+s*dz);add(e,esf(r,18),b);add(e,esf(r*.62,14),p,r*.55,0,0);add(e,esf(r*.2,8),b,r*1.08,r*.28,r*.16);e.rotation.y=-s*vira;G.add(e);o.push(e)}
+function olhos(G,T,x,y,z,r,dz,vira=0,iris){const o=[],p=T.m('#0b0807',.1,{tx:'olho'}),b=iris&&T.m('#f4efe8',.2,{tx:'olho'}),ir=iris&&T.m(iris,.2,{tx:'olho'});for(const s of[1,-1]){const e=new THREE.Group();e.position.set(x,y,z+s*dz);
+    if(iris){add(e,esf(r,20),b).scale.set(.8,1,1);add(e,esf(r*.60,16),ir,r*.36,0,0);add(e,esf(r*.34,14),p,r*.66,0,0)}else add(e,esf(r*.92,18),p);e.rotation.y=-s*vira;G.add(e);o.push(e)}
   let t=1+Math.random()*3;return dt=>{t-=dt;if(t<-.12)t=1.5+Math.random()*3.5;const k=t<0?.12:1;for(const e of o)e.scale.y=k}}
 
 // ---------- modelos ----------
@@ -74,9 +68,12 @@ const M={
     add(G,perfil(redondo([[a0-.05*w,mt*.93],[a1+.11*w,mt*.93],[a1,h*.96],[a0+.03*w,h*.96]],.05*w),W*.80,.03*w),vi);
     add(G,caixa(Math.max(.1,a1-a0-.03*w),h*.07,W*.80,.02),cc,(a0+a1+.03*w)/2,h*.965,0);
     for(const s of[1,-1]){add(G,caixa(.028*w,h*.36,.02,.006),cc,(a0+a1)/2,mt*1.17,s*W*.398)}
-    add(G,caixa(w*.985,h*.075,W*.985,.015),es,0,b*1.1,0);add(G,caixa(w*.93,h*.03,W*1.012,.01),cl,0,mt*.62,0);
+    add(G,caixa(w*.985,h*.075,W*.985,.015),es,0,b*1.1,0);add(G,caixa(w*.93,h*.014,W*1.004,.003),cl,0,mt*.74,0);
     for(const s of[1,-1]){const l=add(G,esf(h*.075,16),T.m('#fff6cf',.2,{emissive:'#ffdf80',emissiveIntensity:.6}),f-.012*w,mt*.70,s*W*.33);l.scale.x=.45;add(G,caixa(.03*w,h*.09,W*.2,.01),T.m('#c01622',.3,{emissive:'#ff1a1a',emissiveIntensity:.35}),-f+.008*w,mt*.70,s*W*.33)}
-    add(G,caixa(.02*w,h*.09,W*.30,.008),es,f,mt*.62,0);
+    const cr=T.m('#d5d8de',.18,{metalness:1});add(G,caixa(.016*w,h*.13,W*.44,.008),es,f-.002*w,mt*.66,0);for(let i=-1;i<2;i++)add(G,caixa(.02*w,h*.014,W*.43,.003),cr,f+.001*w,mt*.66+i*h*.036,0);
+    for(const e of[1,-1]){add(G,caixa(.045*w,h*.07,W*.97,.012),cr,e*(f+.002*w),b*1.35,0);add(G,caixa(.008*w,h*.06,W*.24,.002),T.m('#f2f2ee',.5),e*(f+.027*w),b*1.38,0)}
+    for(const s of[1,-1]){for(const x of[a0+.04*w,(a0+a1)/2+.01*w,a1+.07*w])add(G,caixa(.005*w,mt*.60,.006,.001),es,x,mt*.63,s*W*.4995);for(const x of[(a0+a1)/2-.045*w,a1-.0*w])add(G,caixa(.05*w,h*.022,.014,.004),cr,x,mt*.86,s*W*.502);
+      add(G,caixa(.03*w,h*.085,W*.10,.012),cc,a1+.045*w,mt*1.10,s*W*.50);add(G,caixa(.004*w,h*.065,W*.08,.002),cr,a1+.028*w,mt*1.10,s*W*.50)}
     for(const x of xs){const a=cil(rr*1.22,rr*1.22,W*1.006,28);a.rotateX(PI/2);add(G,a,es,x,rr*1.02,0)}
     return{W:W*1.12,rodas:rodas(G,T,xs,rr,W*.24,W*.46),rr}},
 
@@ -92,6 +89,7 @@ const M={
     for(let i=0;i<4;i++)add(K,esf(h*.045,14),T.m('#fff6cf',.2,{emissive:'#ffdf80',emissiveIntensity:.7}),a0+.02*w,h*1.02,(i-1.5)*B*.22);
     for(const s of[1,-1]){const l=add(K,esf(h*.06,16),T.m('#fff6cf',.2,{emissive:'#ffdf80',emissiveIntensity:.6}),f*.97,mix(b,mt,.62),s*B*.34);l.scale.x=.5;add(K,caixa(.02,h*.06,B*.14,.006),T.m('#c01622',.3,{emissive:'#ff1a1a',emissiveIntensity:.35}),-f*.98,mix(b,mt,.6),s*B*.34);
       add(K,perfil([[f*.55,mix(b,mt,.35)],[f*.86,mix(b,mt,.5)],[f*.2,mix(b,mt,.78)],[f*.42,mix(b,mt,.58)],[-f*.25,mix(b,mt,.62)],[f*.18,mix(b,mt,.42)]],.012,.002),cl,0,0,s*B*.5)}
+    for(const s of[1,-1]){for(const x of[a0+.01*w,a1+.075*w])add(K,caixa(.005*w,(mt-b)*.8,.006,.001),es,x,mix(b,mt,.5),s*B*.5);add(K,caixa(.045*w,h*.02,.014,.004),me,a0+.055*w,mix(b,mt,.84),s*B*.503);add(K,caixa(.03*w,h*.085,B*.10,.01),es,a1+.06*w,mt*1.07,s*B*.52)}
     add(K,caixa(.03*w,h*.11,B*.42,.01),me,f*.985,mix(b,mt,.42),0);add(K,caixa(.05*w,h*.05,B*.95,.015),me,f*1.0,b*1.02,0);
     for(const x of xs){const e=cil(.018*w,.018*w,W*.8,12);e.rotateX(PI/2);add(G,e,me,x,rr,0);for(const s of[1,-1]){const m=add(K,cil(.022*w,.022*w,b*.55,10),T.m('#ffcf33',.3),x,b*.82,s*B*.3);m.rotation.x=s*.25}}
     let y=0,vy=0;return{W,rodas:rodas(G,T,xs,rr,W*.28,W*.39,'#e9e6dd'),rr,vivo(s,dt){vy+=(-420*y-16*vy+(s.batida||0)*-6+Math.abs(s.v)*Math.sin(s.t*31)*1.2)*dt;y=lim(y+vy*dt,-.05,.05);K.position.y=y;K.rotation.z=lim(s.ac*.05,-.09,.09);K.rotation.x=lim(s.giro*s.v*.05,-.1,.1)}}},
@@ -101,7 +99,8 @@ const M={
     const n=Math.max(3,Math.round(w*.84/(h*.34))),p=w*.86/n;for(let i=0;i<n;i++)add(G,caixa(p*.82,h*.27,W*1.02,.012),vi,-w*.45+p*(i+.5),h*.71,0);
     add(G,caixa(.03*w,h*.36,W*.86,.02),vi,w*.492,h*.69,0);add(G,caixa(.02*w,h*.07,W*.5,.008),T.m('#ffe07a',.3,{emissive:'#ffb52e',emissiveIntensity:.5}),w*.497,h*.915,0);
     for(const s of[1,-1]){add(G,esf(h*.05,14),T.m('#fff6cf',.2,{emissive:'#ffdf80',emissiveIntensity:.6}),w*.49,h*.3,s*W*.36);add(G,caixa(.015*w,h*.08,W*.12,.006),T.m('#c01622',.3),-w*.497,h*.32,s*W*.36);add(G,esf(h*.045,12),es,w*.52,h*.66,s*W*.52)}
-    add(G,caixa(w*.09,h*.5,.02,.01),es,w*.36,h*.42,W*.502);
+    const cr=T.m('#d5d8de',.18,{metalness:1});for(const e of[1,-1])add(G,caixa(.03*w,h*.06,W*.96,.012),cr,e*w*.497,b*1.25,0);for(let i=0;i<4;i++)add(G,caixa(.012*w,h*.014,W*.40,.003),cr,w*.5,h*(.24+i*.03),0);
+    add(G,caixa(w*.09,h*.5,.02,.01),es,w*.36,h*.42,W*.502);add(G,caixa(w*.005,h*.46,.024,.002),cr,w*.36,h*.42,W*.502);
     for(const x of xs){const a=cil(rr*1.2,rr*1.2,W*1.016,26);a.rotateX(PI/2);add(G,a,es,x,rr,0)}
     return{W,rodas:rodas(G,T,xs,rr,W*.22,W*.43),rr}},
 
@@ -134,7 +133,7 @@ const M={
     add(G,caixa(R*1.1,.03,W*.66,.012),cl,cx-R*.25,y-R*.2,0);
     let g=0;return{W:W*1.0,rodas:[],rr:1,apoios:[[.38,.42],[.38,-.42],[-.1,.42],[-.1,-.42]],vivo(s,dt){g=mix(g,s.motor?s.voando?34:16:0,1-Math.exp(-dt*2));H.rotation.y+=g*dt;K.rotation.z+=g*1.4*dt}}},
 
-  disco(G,T,d,c){const{w,h}=d,me=T.m(c,.18,{metalness:.55}),es=T.m('#2a2d3a',.35,{metalness:.3}),vi=T.m('#b7f5e6',.05,{transparent:true,opacity:.42}),v=T.m('#6fd64a',.4),R=w/2,m=h*.36;
+  disco(G,T,d,c){const{w,h}=d,me=T.m(tom(c,1.25),.26,{metalness:1}),es=T.m('#2a2d3a',.35,{metalness:.3}),vi=T.m('#b7f5e6',.05,{transparent:true,opacity:.42}),v=T.m('#6fd64a',.4),R=w/2,m=h*.36;
     add(G,new THREE.LatheGeometry([[.001,h*.06],[R*.34,h*.07],[R*.72,m*.72],[R*.97,m*.94],[R,m],[R*.97,m*1.08],[R*.62,m*1.42],[R*.44,m*1.6],[.001,m*1.6]].map(p=>new THREE.Vector2(...p)),48),me);
     add(G,cil(R*.46,R*.46,h*.04,40),es,0,m*1.62,0);const q=add(G,new THREE.SphereGeometry(R*.43,30,16,0,PI*2,0,PI/2),vi,0,m*1.62,0);q.scale.y=(h-m*1.62)/(R*.43);q.castShadow=false;q.renderOrder=3;
     const A=new THREE.Group();A.position.y=m*1.62;G.add(A);const hh=h-m*1.62;add(A,esf(hh*.26,20),v,0,hh*.5,0).scale.set(1,1.1,1.15);add(A,cil(hh*.1,hh*.2,hh*.35,16),v,0,hh*.14,0);const pi=olhos(A,T,hh*.19,hh*.54,0,hh*.08,hh*.12);
@@ -142,7 +141,7 @@ const M={
     for(let i=0;i<3;i++){const a=i*PI*2/3+.5;add(G,cil(.016,.022,h*.16,10),es,Math.cos(a)*R*.5,h*.09,Math.sin(a)*R*.5);add(G,esf(.03,12),es,Math.cos(a)*R*.5,.02,Math.sin(a)*R*.5)}
     return{W:w,rodas:[],rr:1,tomba:.22,apoios:[[.27,.27],[.27,-.27],[-.27,.27],[-.27,-.27]],raio:vec(0,h*.06,0),vivo(s,dt){pi(dt);A.rotation.y=Math.sin(s.t*.8)*.7;lz.forEach((l,i)=>l.emissiveIntensity=.25+1.6*Math.pow(.5+.5*Math.sin(s.t*7-i*.63*2),3))}}},
 
-  barco(G,T,d,c){const{w,h}=d,W=.36*w,cc=T.m(c,.25),ma=T.m('#a8713f',.6),ve=T.m('#fffaf0',.7,{side:THREE.DoubleSide}),v2=T.m(tom(c,1.15),.7,{side:THREE.DoubleSide}),es=T.m('#23252d',.5),f=w/2,rr=.055,cas=Math.min(h*.3,.26),y0=rr*.7;
+  barco(G,T,d,c){const{w,h}=d,W=.36*w,cc=T.m(c,.25),ma=T.m('#a8713f',.6,{tx:'madeira'}),ve=T.m('#f6efe0',.7,{side:THREE.DoubleSide,tx:'vela'}),v2=T.m(tom(c,1.05),.7,{side:THREE.DoubleSide,tx:'vela'}),es=T.m('#23252d',.5),f=w/2,rr=.055,cas=Math.min(h*.3,.26),y0=rr*.7;
     const g=perfil(redondo([[-f*.80,y0],[f*.55,y0],[f*1.0,y0+cas],[-f*.96,y0+cas]],.05),W,.05);{const p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i)/f,k=x>0?Math.sqrt(Math.max(.02,1-x*x*.97)):1-.12*x*x;p.setZ(i,p.getZ(i)*k)}g.computeVertexNormals()}add(G,g,cc);
     add(G,caixa(f*1.45,.014,W*.7,.005),ma,-f*.16,y0+cas,0);const mx=-.02*w,y1=y0+cas;add(G,cil(.013,.018,h-y1,12),ma,mx,(h+y1)/2,0);
     const V_=(p,m)=>{const g=new THREE.PlaneGeometry(1,1,12,12),a=g.attributes.position;for(let i=0;i<a.count;i++){const u=a.getX(i)+.5,v=a.getY(i)+.5,k=u*(1-v),x=p[0][0]*(1-k-v)+p[1][0]*k+p[2][0]*v,y=p[0][1]*(1-k-v)+p[1][1]*k+p[2][1]*v;a.setXYZ(i,x,y,Math.sin(PI*lim(k+v*.5,0,1))*.07*(1-v))}g.computeVertexNormals();return add(G,g,m)};
@@ -150,17 +149,17 @@ const M={
     for(const s of[1,-1])for(const x of[-.35,0,.35]){const q=new THREE.TorusGeometry(.026,.009,8,18);add(G,q,ve,x*w*.8,y0+cas*.62,s*W*(x>.2?.43:.5))}
     const o=rodas(G,T,[-.27*w,.22*w],rr,.04,W*.36);return{W,rodas:o,rr,chamine:null,vivo(s){e1.rotation.y=e2.rotation.y=Math.sin(s.t*1.7)*.05;G.children[0].parent.rotation.x=s.motor?Math.sin(s.t*2.1)*.035:0}}},
 
-  boneco(G,T,d,c){const{w,h}=d,cc=T.m(c,.55),ca=T.m(tom(c,.55),.6),pe=T.m('#f2c39a',.5),cb=T.m('#4a2a1a',.8),es=T.m('#23252d',.5),R=lim(h*.135,.1,.17),q=h*.42,om=h-2*R-h*.03,B=lim(w*.17,.07,.13);
+  boneco(G,T,d,c){const{w,h}=d,cc=T.m(c,.9,{tx:'tecido'}),ca=T.m('#2c3d5e',.9,{tx:'tecido'}),pe=T.m('#e8b48c',.5,{tx:'pele'}),cb=T.m('#4a2a1a',.6,{tx:'cabelo'}),es=T.m('#23252d',.5),R=lim(h*.135,.1,.17),q=h*.42,om=h-2*R-h*.03,B=lim(w*.17,.07,.13);
     const X=new THREE.Group();G.add(X);const N=new THREE.Group();N.position.y=q;X.add(N);const t=add(N,cap(B,om-q-B*.7),cc,0,(om-q)/2,0);t.scale.set(.78,1,1.12);add(N,cap(B*.92,.01),ca,0,.0,0).scale.set(.8,.7,1.12);
     const Hd=new THREE.Group();Hd.position.y=om-q+R*.92;N.add(Hd);add(N,cil(R*.3,R*.34,R*.4,14),pe,0,om-q,0);add(Hd,esf(R,28),pe);const k=add(Hd,new THREE.SphereGeometry(R*1.06,28,16,0,PI*2,0,PI*.52),cb,-R*.06,R*.06,0);k.rotation.z=.42;
-    const pi=olhos(Hd,T,R*.80,R*.05,0,R*.17,R*.34,.35);const s=add(Hd,new THREE.TorusGeometry(R*.4,R*.05,8,18,PI),T.m('#a63d3a',.5),R*.86,-R*.22,0);s.rotation.set(0,PI/2,PI);for(const z of[1,-1]){add(Hd,esf(R*.17,12),pe,0,0,z*R);const f=add(Hd,esf(R*.14,12),T.m('#f09a86',.6),R*.80,-R*.24,z*R*.55);f.scale.x=.3}
+    const pi=olhos(Hd,T,R*.80,R*.05,0,R*.15,R*.34,.35,'#5b3a20');const s=add(Hd,new THREE.TorusGeometry(R*.4,R*.05,8,18,PI),T.m('#a63d3a',.5),R*.86,-R*.22,0);s.rotation.set(0,PI/2,PI);for(const z of[1,-1]){add(Hd,esf(R*.17,12),pe,0,0,z*R);const f=add(Hd,esf(R*.14,12),T.m('#f09a86',.6),R*.80,-R*.24,z*R*.55);f.scale.x=.3}
     const mem=(L,r,m,mp,p)=>{const A=new THREE.Group(),a=L*.5;add(A,cap(r,a-r*.6),m,0,-a/2,0);const C=new THREE.Group();C.position.y=-a;A.add(C);add(C,cap(r*.9,a-r*.8),m,0,-a/2,0);if(p){const s=add(C,caixa(r*3.1,r*1.5,r*2.1,r*.7),mp,r*.6,-a+r*.35,0)}else add(C,esf(r*1.25,14),mp,0,-a,0);return{A,C}};
     const Lb=lim(Math.max((w/2-B)*1.05,h*.27),h*.2,h*.4),br=[1,-1].map(z=>{const m=mem(Lb,B*.34,cc,pe);m.A.position.set(0,om-q-B*.5,z*B*1.05);N.add(m.A);return m}),pr=[1,-1].map(z=>{const m=mem(q,B*.42,ca,es,1);m.A.position.set(0,q,z*B*.55);X.add(m.A);return m});
     let f=0,a=0;return{W:Math.max(w*.62,B*3.4),L:B*2.6,frontal:1,rodas:[],rr:1,vivo(s,dt){pi(dt);f+=dt*(3+Math.abs(s.v)*5)*(Math.abs(s.v)>.04||Math.abs(s.giro)>.3?1:0);a=mix(a,s.chao?lim(Math.abs(s.v)*1.6+Math.abs(s.giro)*.3,0,.85):1.2,1-Math.exp(-dt*9));const S=Math.sin(f*2),C=Math.cos(f*2);
         pr[0].A.rotation.z=S*a;pr[1].A.rotation.z=-S*a;pr[0].C.rotation.z=-Math.max(0,C)*a*1.1;pr[1].C.rotation.z=-Math.max(0,-C)*a*1.1;const ac=s.acao>0?1:0,ar=s.chao?0:1;
         br.forEach((b,i)=>{const z=i?-1:1;b.A.rotation.z=mix(-S*z*a*.9,0,Math.max(ac,ar));b.A.rotation.x=mix(-z*.22,-z*(2.5+Math.sin(s.t*14)*.35),Math.max(i?ar:ac,ar));b.C.rotation.z=.35+a*.4});X.position.y=Math.abs(C)*a*.03*h;N.rotation.y=S*a*.18;N.rotation.z=-a*.08;Hd.rotation.y=-N.rotation.y+Math.sin(s.t*.6)*.25*(1-a);N.position.y=q+Math.sin(s.t*2.4)*.006}}},
 
-  neve(G,T,d,c){const{w,h}=d,ne=T.m('#f7f9ff',.75),ca=T.m('#ff8a26',.5),es=T.m('#1f1f26',.5),cc=T.m(c,.65),ma=T.m('#6a4527',.8);const R1=h*.235,R2=h*.17,R3=h*.125,X=new THREE.Group();G.add(X);
+  neve(G,T,d,c){const{w,h}=d,ne=T.m('#f7f9ff',.9,{tx:'neve'}),ca=T.m('#ff8a26',.5),es=T.m('#1f1f26',.5),cc=T.m(c,.9,{tx:'tecido'}),ma=T.m('#6a4527',.8,{tx:'madeira'});const R1=h*.235,R2=h*.17,R3=h*.125,X=new THREE.Group();G.add(X);
     add(X,esf(R1,34),ne,0,R1*.93,0);const y2=R1*1.86+R2*.66,B=new THREE.Group();B.position.y=y2;X.add(B);add(B,esf(R2,30),ne);const Hd=new THREE.Group();Hd.position.y=R2*.86+R3*.8;B.add(Hd);add(Hd,esf(R3,28),ne);const pi=olhos(Hd,T,R3*.84,R3*.22,0,R3*.14,R3*.36,.3);
     const n=new THREE.ConeGeometry(R3*.17,R3*.95,16);n.rotateZ(-PI/2);add(Hd,n,ca,R3*1.35,-R3*.08,0);for(let i=-2;i<=2;i++)add(Hd,esf(R3*.065,8),es,R3*.9*Math.cos(i*.2),-R3*.42+Math.abs(i)*R3*.08,i*R3*.17);
     for(const y of[.45,0,-.45])add(B,esf(R2*.09,12),es,R2*Math.cos(Math.asin(y))*.99,R2*y,0);const k=add(B,new THREE.TorusGeometry(R3*.92,R3*.24,12,30),cc,0,R2*.88,0);k.rotation.x=PI/2;const po=add(B,caixa(R3*.2,R2*.9,R3*.42,.015),cc,R2*.78,R2*.36,R3*.6);po.rotation.z=.35;
@@ -168,19 +167,19 @@ const M={
     const br=[1,-1].map(z=>{const A=new THREE.Group();A.position.set(0,R2*.2,z*R2*.85);const L=Math.max(w*.5-R2*.6,h*.16);const g=add(A,cil(.009,.014,L,8),ma,0,0,z*L/2);g.rotation.x=PI/2;for(const a of[.6,-.5]){const f=add(A,cil(.006,.008,L*.3,6),ma,0,a*L*.12,z*L*.92);f.rotation.x=z*(PI/2-a)}B.add(A);return A});
     let f=0;return{W:R1*2,L:R1*1.9,frontal:1,rodas:[],rr:1,vivo(s,dt){pi(dt);const m=lim(Math.abs(s.v)*3+Math.abs(s.giro),0,1);f+=dt*9*m;const k=Math.sin(f);X.rotation.x=k*.13*m;X.position.y=Math.abs(k)*.03*m;X.scale.y=1+(s.chao?Math.sin(s.t*2.2)*.008:.05);Hd.rotation.y=Math.sin(s.t*.7)*.3;br.forEach((a,i)=>{const z=i?-1:1;a.rotation.x=-z*(.35+(s.acao>0||!s.chao?.8+Math.sin(s.t*15)*.25:Math.sin(s.t*2+i)*.1))})}}},
 
-  urso(G,T,d,c){const{w,h}=d,cc=T.m(c,.85),cl=T.m(tom(c,1.5,.8),.85),es=T.m('#241812',.3),la=T.m('#e2433f',.5),R=h*.225,B=h*.235,X=new THREE.Group();G.add(X);const y=h*.14+B*.95;
+  urso(G,T,d,c){const{w,h}=d,cc=T.m(c,.9,{tx:'pelo',pelo:[.034,58]}),cl=T.m(tom(c,1.45,.7),.9,{tx:'pelo',pelo:[.018,70]}),es=T.m('#241812',.3),la=T.m('#b3262a',.5,{tx:'tecido'}),R=h*.225,B=h*.235,X=new THREE.Group();G.add(X);const y=h*.14+B*.95;
     const N=new THREE.Group();N.position.y=y;X.add(N);add(N,esf(B,30),cc).scale.set(.85,1.05,.95);add(N,esf(B*.74,26),cl,B*.28,-B*.05,0).scale.set(.85,.95,.9);const H=new THREE.Group();H.position.y=B*.85+R*.72;N.add(H);add(H,esf(R,30),cc).scale.set(.92,.93,1.05);
     for(const z of[1,-1]){const o=add(H,esf(R*.36,20),cc,-R*.05,R*.78,z*R*.72);o.scale.x=.6;add(H,esf(R*.23,16),cl,R*.12,R*.78,z*R*.72).scale.x=.5}add(H,esf(R*.44,22),cl,R*.66,-R*.2,0).scale.set(.85,.78,1);add(H,esf(R*.14,14),es,R*1.05,-R*.06,0).scale.set(.7,.8,1.2);const pi=olhos(H,T,R*.76,R*.22,0,R*.12,R*.38,.4);
     for(const z of[1,-1]){const g=new THREE.ConeGeometry(R*.24,R*.42,18);g.rotateX(z*PI/2);add(N,g,la,B*.66,B*.76,-z*R*.24)}add(N,esf(R*.12,12),la,B*.72,B*.76,0);
     const br=[1,-1].map(z=>{const A=new THREE.Group();A.position.set(0,B*.5,z*B*.8);add(A,cap(B*.27,B*.62),cc,0,-B*.42,0);add(A,esf(B*.2,14),cl,B*.12,-B*.85,0);N.add(A);return A}),pr=[1,-1].map(z=>{const A=new THREE.Group();A.position.set(0,y-B*.55,z*B*.5);const L=y-B*.55;add(A,cap(B*.33,Math.max(.01,L-B*.6)),cc,0,-L/2,0);const p=add(A,esf(B*.36,16),cc,B*.18,-L+B*.27,0);p.scale.set(1.25,.75,1);X.add(A);return A});
     let f=0,a=0;return{W:B*2.3,L:B*2.0,frontal:1,rodas:[],rr:1,vivo(s,dt){pi(dt);a=mix(a,s.chao?lim(Math.abs(s.v)*2+Math.abs(s.giro)*.4,0,.7):.7,1-Math.exp(-dt*8));f+=dt*(5+Math.abs(s.v)*5);const S=Math.sin(f);pr[0].rotation.z=S*a*.8;pr[1].rotation.z=-S*a*.8;X.rotation.x=Math.cos(f)*a*.14;const v=s.acao>0||!s.chao;br.forEach((b,i)=>{const z=i?-1:1;b.rotation.x=-z*(v?2.3+Math.sin(s.t*13)*.3:.38);b.rotation.z=v?0:-S*z*a});H.rotation.x=Math.sin(s.t*.9)*.08;H.rotation.y=Math.sin(s.t*.5)*.3*(1-a);N.scale.y=1+Math.sin(s.t*2.2)*.012}}},
 
-  cachorro:(G,T,d,c)=>quadrupede(G,T,d,c,{orelha:'caida',focinho:1,rabo:'fino',perna:.40,pescoco:.12,cabeca:.20}),
-  gato:(G,T,d,c)=>quadrupede(G,T,d,c,{orelha:'ponta',focinho:.35,rabo:'longo',perna:.36,pescoco:.06,cabeca:.21,listra:1}),
-  cavalo:(G,T,d,c)=>quadrupede(G,T,d,c,{orelha:'ponta',focinho:1.7,rabo:'crina',perna:.48,pescoco:.34,cabeca:.13,crina:1}),
-  coelho:(G,T,d,c)=>quadrupede(G,T,d,c,{orelha:'longa',focinho:.3,rabo:'pompom',perna:.2,pescoco:.04,cabeca:.20,salta:1}),
+  cachorro:(G,T,d,c)=>quadrupede(G,T,d,c,{orelha:'caida',focinho:1,rabo:'fino',perna:.40,pescoco:.12,cabeca:.20,pelo:.020}),
+  gato:(G,T,d,c)=>quadrupede(G,T,d,c,{orelha:'ponta',focinho:.35,rabo:'longo',perna:.36,pescoco:.06,cabeca:.21,listra:1,pelo:.022}),
+  cavalo:(G,T,d,c)=>quadrupede(G,T,d,c,{orelha:'ponta',focinho:1.7,rabo:'crina',perna:.48,pescoco:.34,cabeca:.13,crina:1,pelo:.008,fio:95}),
+  coelho:(G,T,d,c)=>quadrupede(G,T,d,c,{orelha:'longa',focinho:.3,rabo:'pompom',perna:.2,pescoco:.04,cabeca:.20,salta:1,pelo:.026}),
 
-  pato(G,T,d,c){const{w,h}=d,cc=T.m(c,.35),bi=T.m('#ff8a1f',.4),X=new THREE.Group();G.add(X);const pr=[1,-1].map(z=>{const A=new THREE.Group();A.position.set(-.02,h*.17,z*w*.12);add(A,cil(.018,.018,h*.15,8),bi,0,-h*.08,0);const p=add(A,caixa(.15*w,.025,.11*w,.012),bi,.03,-h*.155,0);G.add(A);return A});
+  pato(G,T,d,c){const{w,h}=d,cc=T.m(c,.3,{tx:'pele'}),bi=T.m('#f07a1c',.35,{tx:'pele'}),X=new THREE.Group();G.add(X);const pr=[1,-1].map(z=>{const A=new THREE.Group();A.position.set(-.02,h*.17,z*w*.12);add(A,cil(.018,.018,h*.15,8),bi,0,-h*.08,0);const p=add(A,caixa(.15*w,.025,.11*w,.012),bi,.03,-h*.155,0);G.add(A);return A});
     const by=h*.38,B=add(X,esf(.5,34),cc,-.06*w,by,0);B.scale.set(w*.80,h*.48,w*.52);const ra=new THREE.ConeGeometry(.11*w,.26*w,20);ra.rotateZ(PI/2-.75);const rb=add(X,ra,cc,-.45*w,by+h*.15,0);rb.scale.z=1.3;
     const R=lim(h*.20,.12,.2),H=new THREE.Group();H.position.set(.23*w,h-R*1.02,0);X.add(H);add(X,cil(R*.62,R*.95,h*.26,22),cc,.20*w,h*.62,0);add(H,esf(R,28),cc);const b1=add(H,esf(R*.45,18),bi,R*1.05,-R*.1,0);b1.scale.set(1.15,.32,.95);const b2=add(H,esf(R*.4,18),bi,R*.98,-R*.26,0);b2.scale.set(1.05,.25,.85);const pi=olhos(H,T,R*.62,R*.32,0,R*.17,R*.55,.75);
     const as=[1,-1].map(z=>{const A=new THREE.Group();A.position.set(.02,by+h*.07,z*w*.24);const a=add(A,esf(.5,22),cc,-.10*w,-h*.03,0);a.scale.set(w*.44,h*.26,w*.09);X.add(A);return A});
@@ -196,7 +195,7 @@ const M={
     let x=0,vx=0,p=0;S.visible=false;return{W:w,L:w,rodas:[],rr:1,vivo(s,dt){pi(dt);const al=s.aberta?1:0;p=mix(p,al,1-Math.exp(-dt*(al?14:7)));P.rotation.z=p*1.9;for(let q=0;q<2;q++){vx+=((al?1:0)-x)*170*dt/2-vx*(al?4.2:16)*dt/2;x+=vx*dt/2}x=lim(x,0,1.7);S.visible=x>.03;C.position.y=.08+x*h*.95;C.position.x=Math.sin(s.t*7)*.05*x;C.scale.setScalar(lim(.4+x*.8,.4,1));mo.forEach((m,i)=>{const k=(i+.5)/7;m.position.y=k*(C.position.y-R*.8*x);m.position.x=C.position.x*k*k})}}}
 };
 
-function quadrupede(G,T,d,c,o){const{w,h}=d,cc=T.m(c,.7),cl=T.m(tom(c,1.45,.7),.75),cd=T.m(tom(c,.55),.75),es=T.m('#1f1a1c',.35),la=T.m('#e2433f',.45),X=new THREE.Group();G.add(X);
+function quadrupede(G,T,d,c,o){const{w,h}=d,F={tx:'pelo',pelo:[o.pelo,o.fio||66]},cc=T.m(c,.9,F),cl=T.m(tom(c,1.45,.7),.9,{tx:'pelo',pelo:[o.pelo*.8,o.fio||66]}),cd=T.m(tom(c,.5),.9,{tx:'pelo',pelo:[o.pelo*(o.crina?3.2:1),o.fio||66]}),es=T.m('#1f1a1c',.35),la=T.m('#a82226',.45),X=new THREE.Group();G.add(X);
   const pl=h*o.perna,R=lim(h*.17,.09,.19)*(o.salta?1.35:1),bw=w*.50,yb=pl+R*.75,N=new THREE.Group();N.position.y=yb;X.add(N);
   const b=cap(R,Math.max(.02,bw-R*.9));b.rotateZ(PI/2);add(N,b,cc,-w*.06,0,0).scale.set(1,1,.92);const q=add(N,esf(R*.86,22),cl,-w*.04,-R*.24,0);q.scale.set(bw/R*.62,.84,.86);
   const r=lim(h*o.cabeca,.1,.24),H=new THREE.Group(),hx=w*.5-r*(.7+o.focinho*.75),hy=h-yb-r*(o.orelha==='longa'?2.1:o.orelha==='ponta'?1.38:1.05);H.position.set(hx,hy,0);N.add(H);
@@ -208,7 +207,7 @@ function quadrupede(G,T,d,c,o){const{w,h}=d,cc=T.m(c,.7),cl=T.m(tom(c,1.45,.7),.
   if(o.listra){for(const x of[-.2,-.08,.04]){const t=add(N,new THREE.TorusGeometry(R*.93,R*.075,8,26,PI*.9),cd,x*w,0,0);t.rotation.set(0,PI/2,0);t.rotateZ(PI*.05);t.scale.set(.95,1.09,1)}for(const z of[1,-1])for(const k of[-.1,.12]){const b=add(H,cil(.004,.004,r*.9,5),T.m('#ffffff',.6),r*.85,-r*.22+k*r,z*r*.75);b.rotation.set(PI/2+k*z*1.5,0,0)}}
   const pr=[[.17,1],[.17,-1],[-.27,1],[-.27,-1]].map(([x,z],i)=>{const A=new THREE.Group();A.position.set(x*w,pl+R*.25,z*R*.55);const L=pl+R*.25,e=R*(f>1.2?.26:.34)*(o.salta?.85:1);add(A,cap(e,Math.max(.005,L-e*2)),cc,0,-L/2,0);const p=add(A,esf(e*1.25,14),f>1.2?es:cl,e*.4,-L+e*.8,0);p.scale.set(o.salta&&i>1?2:1.25,.72,1);X.add(A);if(o.salta&&i>1)add(A,esf(R*.6,18),cc,0,R*.05,0).scale.set(1.1,1.1,.6);return A});
   const Rb=new THREE.Group();Rb.position.set(-w*.06-bw/2-R*.25,R*.45,0);N.add(Rb);const seg=[];
-  if(o.rabo==='pompom')add(Rb,esf(R*.42,18),T.m('#fffaf2',.9),-R*.2,0,0);
+  if(o.rabo==='pompom')add(Rb,esf(R*.42,18),T.m('#fffaf2',.9,{tx:'pelo',pelo:[.03,60]}),-R*.2,0,0);
   else if(o.rabo==='crina'){for(let i=0;i<6;i++)add(Rb,esf(R*(.42-.03*i),12),cd,-R*(.15+.28*Math.sin(i*.45)),R*(.12-i*.34),0)}
   else{let p=Rb;const n=o.rabo==='longo'?9:5,l=(o.rabo==='longo'?h*.52:h*.26)/n;for(let i=0;i<n;i++){const s=new THREE.Group();s.position.y=i?l:0;add(s,cap(R*(.24-.012*i),l*.8),i===n-1&&o.listra?cd:cc,0,l/2,0);p.add(s);seg.push(s);p=s}seg[0].rotation.z=o.rabo==='longo'?1.0:.75}
   let t=0,a=0;return{W:R*2.2,L:w*.86,rodas:[],rr:1,vivo(s,dt){pi(dt);a=mix(a,s.chao?lim(Math.abs(s.v)*1.5+Math.abs(s.giro)*.25,0,.8):.5,1-Math.exp(-dt*9));t+=dt*(4+Math.abs(s.v)*7);const S=Math.sin(t*1.6);
@@ -243,7 +242,9 @@ function inflar(G,T,d,c,des){const{w,h}=d,N=64,cc=new THREE.Color(c),cv=document
   // olhos no trecho mais largo da metade de cima
   let bx=0,by=h*.7,bd=0;for(let j=2;j<N*.62;j++)for(let i=2;i<N-2;i++){const k=j*N+i,v=D[k]-j*.05;if(v>bd){bd=v;bx=(i+.5-mg-(1-w)*e/2)/e-w/2;by=h-(j+.5-mg-(1-h)*e/2)/e;var bz=F[k]}}
   const O=new THREE.Group();O.rotation.y=-PI/2;O.position.set(bx,by,(bz||.05));corpo.add(O);const ro=lim(bd/N*.42,.03,.075),pi=olhos(O,T,0,0,0,ro,ro*1.15);
-  const bs=T.m(tom(c,.5),.6),pr=[1,-1].map(s=>{const A=new THREE.Group();A.position.set(s*Math.min(.14,w*.2),pe*1.15,0);add(A,cil(.018,.018,pe,8),bs,0,-pe*.45,0);const p=add(A,esf(pe*.42,14),bs,0,-pe*.95,pe*.2);p.scale.set(1,.6,1.5);X.add(A);return A});
+  const bs=T.m(tom(c,.5),.6),pr=[1,-1].map(s=>{const A=new THREE.Group();// a perna sobe até encontrar o corpo; se não há corpo em cima do pé, procura o ponto mais próximo que tenha
+    let ax=0,ay=h,q=1e9;for(let i=2;i<N-2;i++){let j=N-3;while(j>2&&!(D[j*N+i]>1.4))j--;if(j<=2)continue;const X=(i+.5-mg-(1-w)*e/2)/e-w/2,Y=h-(j-mg-(1-h)*e/2)/e,v=Math.abs(X-s*Math.min(.14,w*.2))+Math.max(0,Y-.02)*.9;if(X*s>.03&&v<q){q=v;ax=X;ay=Y}}if(q>1e8){ax=s*.05;ay=.02}
+    ay=ay*(h-pe)/h+pe+.03;A.position.set(ax,ay,0);const pb=cil(.018,.018,ay-pe*.2,10);pb.translate(0,-(ay-pe*.2)/2,0);add(A,pb,bs);const p=add(A,esf(pe*.42,14),bs,0,-ay+pe*.25,pe*.2);p.scale.set(1,.6,1.5);X.add(A);return A});
   let f=0,q=0;return{W:Math.min(w,1)*.8,L:.26,frontal:1,rodas:[],rr:1,vivo(s,dt){pi(dt);q=mix(q,lim(Math.abs(s.v)*2.2+Math.abs(s.giro)*.4,0,.8),1-Math.exp(-dt*8));f+=dt*(6+Math.abs(s.v)*5);const S=Math.sin(f);pr[0].rotation.x=S*q;pr[1].rotation.x=-S*q;X.rotation.z=S*q*.12;corpo.scale.y=(h-pe)/h*(1+Math.sin(s.t*3)*.015+(s.chao?0:.06));X.position.y=Math.abs(Math.cos(f))*q*.03}}}
 
 // ---------- montagem ----------
@@ -253,7 +254,8 @@ export function montar(tipo,des,cor){const t=TIPOS[tipo],T=tintas(),G=new THREE.
   const m=tipo==='outro'?inflar(D,T,d,cor,des.tracos.map(l=>l.map(p=>[p[0]*kx,p[1]*ky]))):M[tipo](D,T,d,cor);
   // modelos de frente são construídos olhando para +X também, menos a invenção, que é plana em XY
   if(tipo==='outro')D.rotation.y=PI/2;G.add(D);
+  const situar=()=>{G.updateWorldMatrix(true,false);T.u.uInv.value.copy(G.matrixWorld).invert();T.u.uEsc.value=G.scale.y||1};
   const L=m.L??w;return{G,tipo,cor,largura:w,altura:h,L,W:m.W,H:h,frontal:!!m.frontal,apoios:m.apoios,rodas:m.rodas,rr:m.rr,tomba:m.tomba,chamine:m.chamine,raio:m.raio,
-    tinta(v){T.u.uTinta.value=v;if(v<2){G.updateWorldMatrix(true,false);T.u.uInv.value.copy(G.matrixWorld).invert()}},
-    vivo(s,dt){for(const r of m.rodas)r.rotation.z-=s.v*dt/m.rr;m.vivo?.(s,dt)},
+    tinta(v){T.u.uTinta.value=v;situar()},
+    vivo(s,dt){situar();for(const r of m.rodas)r.rotation.z-=s.v*dt/m.rr;m.vivo?.(s,dt)},
     fim(){G.traverse(o=>{o.geometry?.dispose()});for(const k of T.lista){k.map?.dispose();k.dispose()}}}}
