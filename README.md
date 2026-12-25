@@ -26,6 +26,21 @@ Outra experiência, na pasta [`universo/`](universo/), que fica em https://mauri
 
 Imagens e sons são gerados na hora (`shaders.js` e `som.js`); gestos e cena ficam em `cena.js`.
 
+## Caça no ar
+
+Jogo de tiro vertical em que a mão pilota um avião da Força Aérea Brasileira. Fica na pasta [`caca/`](caca/), em https://mauricioamorim3r.github.io/cordasnoair/caca/
+
+- Apoie o celular de pé, com a câmera da frente vendo a sua mão. A palma leva o avião, que atira sozinho.
+- Fechar a mão solta o especial. Pode ser a outra mão, para não tirar o avião do lugar.
+- Tirar a mão da imagem pausa; ao voltar, o jogo continua.
+- No hangar, a mão para os lados escolhe o avião e fechar a mão decola: F-39E Gripen (mísseis que perseguem), F-5EM Tiger (tiro em leque) e A-29 Super Tucano (tiro mais forte, avião mais lento).
+- Três fases com chefe: Litoral, Amazônia e Planalto Central. Níveis Recruta e Veterano.
+- "TIRO" aumenta a arma, "ESP" dá mais um especial e a estrela vale pontos.
+- Na pausa, "Movimento da mão" regula quanto a mão precisa andar.
+- Sem câmera: arraste na tela e toque com um segundo dedo para o especial. No teclado: setas, espaço e P.
+
+Os aviões, os cenários, a música e os sons são gerados por código: `modelos.js`, `cenario.js`, `efeitos.js` e `som.js`. As regras ficam em `jogo.js` e a leitura da mão em `maos.js`, que usa o filtro de `brinquedos/maos.js`. Jogo de fã, sem vínculo com a FAB.
+
 ## Brinquedo no ar
 
 Desenhe um brinquedo à mão livre e ele vira um objeto 3D pintado e animado, que anda no lugar visto pela câmera. Fica na pasta [`brinquedos/`](brinquedos/), em https://mauricioamorim3r.github.io/cordasnoair/brinquedos/
