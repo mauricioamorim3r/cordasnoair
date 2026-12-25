@@ -30,7 +30,9 @@ Imagens e sons são gerados na hora (`shaders.js` e `som.js`); gestos e cena fic
 
 Desenhe um brinquedo à mão livre e ele vira um objeto 3D pintado e animado, que anda no lugar visto pela câmera. Fica na pasta [`brinquedos/`](brinquedos/), em https://mauricioamorim3r.github.io/cordasnoair/brinquedos/
 
-- Desenhar: indicador esticado no ar, na frente da câmera, ou dedo na tela.
+- Desenhar no ar: junte indicador e polegar uma vez para ligar o lápis, desenhe com a ponta do indicador e junte de novo para desligar. O dedo na tela também desenha.
+- Apagar: acene com 3 dedos sobre o traço.
+- Preparar (opcional): informe a altura, mostre as mãos e mapeie a superfície antes de brincar. A altura e as medidas da mão ficam só no aparelho.
 - Reconhece 18 desenhos: carrinho, caminhonete, ônibus, trem, avião, helicóptero, barco, disco voador, boneco, boneco de neve, ursinho, cachorro, gato, coelho, pato, cavalo, bola e caixa surpresa. O que ele não reconhece vira uma "invenção", com o volume do próprio traço. Se errar, toque em outra opção.
 - Depois de pronto, o brinquedo fica parado e só se move com o seu comando.
 - Dirigir: alavanca, botão de ação, subir e descer para o que voa, ou "Anda sozinho". No teclado: setas, espaço, E e Q. Arraste para levar a outro lugar; dois dedos mudam o tamanho.
@@ -46,6 +48,6 @@ Três modos:
 
 A imagem da câmera é processada no aparelho e não é enviada.
 
-Arquivos: `app.js` (telas, traço, controles e câmera), `reconhecer.js` com `rede.json` e `rede.bin` (reconhecedor), `brinquedos.js` (modelos), `materiais.js` (pintura, pelo, tecido, madeira e metal), `fisica.js`, `ambiente.js` e `olho3d.js` (superfícies), `som.js`.
+Arquivos: `app.js` (telas, traço, controles e câmera), `reconhecer.js` com `rede.json` e `rede.bin` (reconhecedor), `brinquedos.js` (modelos), `materiais.js` (pintura, pelo, tecido, madeira e metal), `maos.js` (gestos da mão), `fisica.js`, `ambiente.js` e `olho3d.js` (superfícies), `som.js`.
 
 Créditos: reconhecedor treinado com [Quick, Draw!](https://github.com/googlecreativelab/quickdraw-dataset) (Google, CC BY 4.0); profundidade com Depth Anything V2 Small (Apache 2.0); mãos com MediaPipe (Apache 2.0); three.js (MIT).
