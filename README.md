@@ -34,12 +34,22 @@ Jogo de tiro vertical em que a mão pilota um avião da Força Aérea Brasileira
 - Fechar a mão solta o especial. Pode ser a outra mão, para não tirar o avião do lugar.
 - Tirar a mão da imagem pausa; ao voltar, o jogo continua.
 - No hangar, a mão para os lados escolhe o avião e fechar a mão decola: F-39E Gripen (mísseis que perseguem), F-5EM Tiger (tiro em leque) e A-29 Super Tucano (tiro mais forte, avião mais lento).
-- Três fases com chefe: Litoral, Amazônia e Planalto Central. Níveis Recruta e Veterano.
-- "TIRO" aumenta a arma, "ESP" dá mais um especial e a estrela vale pontos.
+- Cinco fases com chefe: Rio de Janeiro, São Paulo, Praias do Nordeste, Amazônia e Brasília, com pontos conhecidos de cada lugar. Níveis Recruta e Veterano.
+- O avião aguenta dois acertos e é destruído no terceiro. A barra abaixo das vidas mostra quantos faltam; ela volta cheia no avião seguinte e a cada fase.
+- Cada avião começa com um tiro simples e tem quatro tipos de tiro. Cada item "TIRO", que paira na tela, libera o seguinte. Ao ser destruído, o avião perde todos.
+- "ESP" dá mais um especial e a estrela vale pontos.
 - Na pausa, "Movimento da mão" regula quanto a mão precisa andar.
 - Sem câmera: arraste na tela e toque com um segundo dedo para o especial. No teclado: setas, espaço e P.
 
-Os aviões, os cenários, a música e os sons são gerados por código: `modelos.js`, `cenario.js`, `efeitos.js` e `som.js`. As regras ficam em `jogo.js` e a leitura da mão em `maos.js`, que usa o filtro de `brinquedos/maos.js`. Jogo de fã, sem vínculo com a FAB.
+Os três aviões e os pontos conhecidos são imagens renderizadas no Blender, em `arte/`. O chão, os inimigos, a música e os sons são gerados por código: `cenario.js`, `modelos.js`, `efeitos.js` e `som.js`. As regras ficam em `jogo.js` e a leitura da mão em `maos.js`, que usa o filtro de `brinquedos/maos.js`. Jogo de fã, sem vínculo com a FAB.
+
+Para refazer as imagens, com Node, Playwright e o módulo `bpy` do Blender, dentro de `caca/blender/`:
+
+```
+node pinta.js tex
+python avioes.py tex quadros && python junta.py quadros ../arte
+python marcos.py pontos && python juntam.py pontos ../arte
+```
 
 ## Brinquedo no ar
 

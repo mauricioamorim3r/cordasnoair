@@ -56,7 +56,10 @@ legend{float:left;margin-right:10px;padding:0}
 #vidas i,#cargas i{display:block;width:17px;height:19px;background:var(--giz);clip-path:polygon(50% 0,58% 30%,100% 72%,100% 84%,60% 78%,60% 90%,72% 100%,28% 100%,40% 90%,40% 78%,0 84%,0 72%,42% 30%)}
 #rod{left:calc(var(--l) + 12px);bottom:calc(var(--b) + 12px);display:flex;align-items:flex-end;gap:14px}
 #nivel{display:flex;gap:3px;margin-top:4px}#nivel i{width:16px;height:8px;background:rgba(244,241,230,.25)}#nivel i.on{background:var(--ouro)}
-#chefe{left:calc(var(--l) + 12px);top:calc(var(--t) + 70px);width:min(58vw,480px);font-size:20px}
+#blin{display:flex;gap:3px;margin-top:6px}#blin i{width:26px;height:9px;background:rgba(244,241,230,.25)}#blin i.on{background:#35c46e}#blin[data-n="2"] i.on{background:var(--ouro)}#blin[data-n="1"] i.on{background:var(--perigo)}
+#rod.novo #nTiro{display:inline-block;animation:novo .9s ease-out;transform-origin:left bottom}@keyframes novo{0%{transform:scale(1.7);color:var(--ouro)}60%{transform:scale(1.5);color:var(--ouro)}100%{transform:none}}
+@media (prefers-reduced-motion:reduce){#rod.novo #nTiro{animation:none}}
+#chefe{left:calc(var(--l) + 12px);top:calc(var(--t) + 88px);width:min(58vw,480px);font-size:20px}
 #chefe div{height:9px;background:rgba(8,22,38,.75);margin-top:3px}#chefe i{display:block;height:100%;background:var(--perigo);transform-origin:left}
 #aviso{left:50%;top:40%;transform:translate(-50%,-50%);width:92vw;text-align:center;font-size:clamp(38px,9vw,84px);line-height:.98;text-wrap:balance}
 #aviso small{display:block;font:600 clamp(20px,3vw,28px)/1.25 "Saira Condensed",sans-serif;margin-top:10px}
@@ -81,8 +84,8 @@ legend{float:left;margin-right:10px;padding:0}
 <canvas id="cena" aria-label="Jogo Caça no ar"></canvas>
 
 <div id="painel" hidden>
-  <div id="esq"><div id="pontos" class="est" aria-label="Pontos">0</div><div id="vidas"></div></div>
-  <div id="rod"><div>Tiro<div id="nivel"><i></i><i></i><i></i><i></i></div></div></div>
+  <div id="esq"><div id="pontos" class="est" aria-label="Pontos">0</div><div id="vidas"></div><div id="blin" role="img"><i></i><i></i><i></i></div></div>
+  <div id="rod"><div><span id="nTiro"></span><div id="nivel"><i></i><i></i><i></i><i></i></div></div></div>
   <div id="chefe" hidden><span id="nChefe"></span><div><i id="vChefe"></i></div></div>
   <div id="aviso" class="est" role="status" hidden></div>
 </div>

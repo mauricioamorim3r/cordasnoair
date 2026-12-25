@@ -113,13 +113,24 @@ const sucuri=()=>peca(8.8,1024,[chapa([[-1.3,2.7],[1.3,2.7],[2.0,1.6],[2.2,-1.7]
 const eclipse=()=>peca(9.6,1024,[asas([[0,2.6],[1.0,1.5],[4.4,-1.2],[4.5,-1.6],[3.2,-1.25],[2.2,-2.0],[1.1,-1.2],[0,-2.1]],0,.22),casco([[2.2,.1,.05,.1],[1.5,.6,.3,.12],[.2,.95,.46,.15],[-.9,.7,.32,.12],[-1.5,.2,.08,.1]],20),par(s=>casco([[.9,.12,.05,.1,s*1.5],[.5,.32,.2,.12,s*1.6],[-.8,.32,.18,.12,s*1.7],[-1.2,.1,.05,.1,s*1.7]],12)),par(s=>deriva([[-.7,.1],[-1.2,.8],[-1.6,.8],[-1.5,.1]],s*2.6,s*.35,.07))],
  (x,S)=>{chao(x,S,'#24252f');camufla(x,S,'#191a22',14,.9,71);linhas(x,S,.46,'rgba(120,130,170,.16)');dos([[0,2.6],[1.0,1.5],[4.4,-1.2]],p=>poli(x,p,VERM,.1));dos([[4.5,-1.6],[3.2,-1.25],[2.2,-2.0],[1.1,-1.2],[0,-2.1]],p=>poli(x,p,LAR,.07));vidro(x,1.9,1.1,.3);olho(x,0,.1,.42,VERM);olho(x,1.62,-.2,.16);olho(x,-1.62,-.2,.16)});
 
-const RECEITA={gripen,tigre,tucano,drone,cacador,bombardeiro,heli,base,lancha,torre,albatroz,sucuri,eclipse};
-const GIRO={tucano:[[0,1.2,.02,.5]],heli:[[0,.05,.4,1.25]],sucuri:[[3.1,1.7,.1,.86],[-3.1,1.7,.1,.86],[3.1,-1.6,.1,.86],[-3.1,-1.6,.1,.86]]};
+const gaviao=()=>peca(8.8,1024,[casco([[2.9,.08,.08],[2.5,.42,.4],[1.6,.62,.55],[0,.6,.55],[-1.6,.55,.5],[-2.4,.34,.36],[-2.8,.08,.1]],18),asas([[.4,.7],[2.0,.45],[2.1,-.2],[.4,-.35]],-.05,.16),par(s=>casco([[1.0,.1,.1,-.1,s*1.75],[.8,.26,.24,-.1,s*1.75],[-.5,.26,.24,-.1,s*1.75],[-.75,.12,.12,-.1,s*1.75]],14)),par(s=>tubo(s*.3,3.5,2.3,.09,.0)),
+  [1.55,-1.55].map(y=>casco([[y+.42,.2,.05,.62],[y+.25,.36,.2,.66],[y-.25,.36,.2,.66],[y-.42,.2,.05,.62]],16)),asas([[.2,-2.0],[1.1,-2.3],[1.1,-2.65],[.2,-2.6]],.1,.08)],
+ (x,S)=>{chao(x,S,'#5d6068');camufla(x,S,'#41444d',14,.8,23);linhas(x,S,.42,'rgba(8,10,16,.45)');sujeira(x,S,9,.08);x.fillStyle=LAR;x.fillRect(-.7,-.1,1.4,.12);x.fillRect(-.7,.12,1.4,.12);dos([[1.95,.6],[2.2,.6],[2.2,-.3],[1.95,-.3]],p=>poli(x,p,LAR));vidro(x,2.75,2.0,.34);olho(x,0,.75,.2);olho(x,1.75,.3,.15,VERM);olho(x,-1.75,.3,.15,VERM)});
+const arraia=()=>peca(8.8,1024,[asas([[0,2.1],[.55,2.5],[.75,1.9],[2.2,1.0],[4.1,-.7],[4.0,-1.0],[2.4,-.7],[1.0,-1.5],[0,-1.7]],0,.24),casco([[2.0,.2,.06,.1],[1.3,.62,.36,.12],[0,.8,.5,.14],[-1.0,.5,.34,.12],[-1.7,.14,.12,.1]],20),casco([[-1.6,.13,.12,.1],[-2.6,.07,.07,.08],[-3.9,.02,.02,.06]],10),par(s=>casco([[.6,.1,.04,.12,s*1.7],[.3,.26,.18,.14,s*1.75],[-.6,.26,.18,.14,s*1.8],[-.9,.1,.05,.12,s*1.8]],12)),deriva([[-1.2,.2],[-1.6,.8],[-1.9,.8],[-1.8,.15]],0,0,.07)],
+ (x,S)=>{chao(x,S,'#2f3a48');camufla(x,S,'#1f2833',14,.8,57);linhas(x,S,.46,'rgba(130,160,190,.16)');dos([[.75,1.9],[2.2,1.0],[4.1,-.7]],p=>poli(x,p,LAR,.09));dos([[4.0,-1.0],[2.4,-.7],[1.0,-1.5]],p=>poli(x,p,VERM,.07));for(let i=0;i<9;i++){const a=i/9*TAU;olho(x,Math.cos(a)*1.25,-.1+Math.sin(a)*.95,.07)}vidro(x,1.75,1.05,.26);olho(x,0,.1,.3,VERM);olho(x,1.76,-.15,.15);olho(x,-1.76,-.15,.15)});
 
+const RECEITA={gaviao,arraia,gripen,tigre,tucano,drone,cacador,bombardeiro,heli,base,lancha,torre,albatroz,sucuri,eclipse};
+const GIRO={gaviao:[[0,1.55,.92,2.3],[0,-1.55,.92,2.3]],tucano:[[0,1.2,.02,.5]],heli:[[0,.05,.4,1.25]],sucuri:[[3.1,1.7,.1,.86],[-3.1,1.7,.1,.86],[3.1,-1.6,.1,.86],[-3.1,-1.6,.1,.86]]};
+
+// Aviões da FAB: 13 inclinações renderizadas no Blender (pasta blender/), em folha 4x4; a malha acima fica de reserva se a imagem não abrir
+const FOLHA=['gripen','tigre','tucano'],LADO=3.4;
+const FIG={vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader:'uniform sampler2D t;uniform float q,d,claro;varying vec2 v;vec4 L(float i){vec4 c=texture2D(t,(vec2(mod(i,4.),3.-floor(i/4.))+v)/4.);c.rgb*=c.a;return c;}void main(){float a=floor(q);vec4 c=mix(L(a),L(min(a+1.,12.)),smoothstep(.2,.8,q-a));float o=0.;for(int i=0;i<8;i++){float g=float(i)*.7854;o=max(o,texture2D(t,(vec2(mod(a,4.),3.-floor(a/4.))+clamp(v+vec2(cos(g),sin(g))*.013,.002,.998))/4.).a);}float m=max(c.a,o*.85);if(m<.01)discard;vec3 k=min(c.rgb*claro,vec3(1.));k=(k+vec3(.02,.05,.10)*(m-c.a))/m;gl_FragColor=vec4(mix(k,vec3(1.,.35,.2),d*.7),m);}'};
 export class Fabrica{
   constructor(rd){this.rd=rd;this.f={};const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');x.translate(64,64);
     for(let i=0;i<4;i++){x.rotate(Math.PI/2);const g=x.createConicGradient(0,0,0);g.addColorStop(0,'rgba(235,240,245,.75)');g.addColorStop(.12,'rgba(200,210,220,.14)');g.addColorStop(.25,'rgba(200,210,220,.03)');x.fillStyle=g;x.beginPath();x.moveTo(0,0);x.arc(0,0,62,0,Math.PI/2);x.fill()}
     this.helice=new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false,side:THREE.DoubleSide});this.disco=new THREE.PlaneGeometry(2,2)}
+  folha(n){if(!FOLHA.includes(n))return null;this.fl||={};return this.fl[n]||=new Promise(ok=>new THREE.TextureLoader().load(new URL(`arte/${n}.webp`,import.meta.url).href,t=>{t.anisotropy=4;this.rd.initTexture(t);ok(t)},undefined,()=>ok(null)))}
   pega(n){return this.f[n]||=this.sombra(RECEITA[n]())}
   // silhueta vista de cima, guardada numa textura com mipmaps para sair borrada
   sombra(m){const rt=new THREE.WebGLRenderTarget(128,128,{generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter}),c=new THREE.OrthographicCamera(-m.S*.6,m.S*.6,m.S*.6,-m.S*.6,-10,10),s=new THREE.Scene();s.add(new THREE.Mesh(m.geo,new THREE.MeshBasicMaterial({color:0xffffff})));
@@ -127,5 +138,7 @@ export class Fabrica{
     m.somb=new THREE.ShaderMaterial({uniforms:{t:{value:rt.texture},f:{value:.4}},transparent:true,depthWrite:false,vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'uniform sampler2D t;uniform float f;varying vec2 v;void main(){gl_FragColor=vec4(.01,.02,.05,texture2D(t,v,2.2).r*f);}'});m.sg=new THREE.PlaneGeometry(m.S*1.2,m.S*1.2);return m}
   // devolve {g: grupo, corpo, rot: hélices, somb}
   cria(n){const m=this.pega(n),g=new THREE.Group(),mat=m.mat.clone(),corpo=new THREE.Mesh(m.geo,mat);g.add(corpo);const rot=(GIRO[n]||[]).map(([x,y,z,r])=>{const d=new THREE.Mesh(this.disco,this.helice);d.position.set(x,y,z);d.scale.setScalar(r);if(n==='tucano')d.rotation.x=1.12;corpo.add(d);return d});
-    const somb=new THREE.Mesh(m.sg,m.somb);somb.renderOrder=2;return{g,corpo,rot,somb,mat,fim(){mat.dispose()}}}
+    const somb=new THREE.Mesh(m.sg,m.somb);somb.renderOrder=2;const o={g,corpo,rot,somb,mat,vira(a){corpo.rotation.y=a},pisca(d){mat.emissive.setRGB(d*.8,d*.2,d*.1)},fim(){mat.dispose();o.fig?.dispose();o.fora=true}};
+    this.folha(n)?.then(t=>{if(!t||o.fora)return;const f=o.fig=new THREE.ShaderMaterial({uniforms:{t:{value:t},q:{value:6},d:{value:0},claro:{value:n==='gripen'?1.08:1.26}},transparent:true,depthWrite:false,...FIG}),q=new THREE.Mesh(this.quad||=new THREE.PlaneGeometry(LADO,LADO),f);q.renderOrder=6;corpo.visible=false;g.add(q);for(const d of rot){g.add(d);d.renderOrder=7}
+      o.vira=a=>{f.uniforms.q.value=Math.min(12,Math.max(0,a/.16+6))};o.pisca=d=>{f.uniforms.d.value=d}});return o}
 }
