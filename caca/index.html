@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Caça no ar</title>
+<meta name="description" content="Pilote um caça da Força Aérea Brasileira com a mão, diante da câmera. A palma leva o avião; fechar a mão solta o especial.">
+<meta name="theme-color" content="#0b1c2e">
+<link rel="icon" href="../icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;600;700&family=Saira+Stencil+One&display=swap" rel="stylesheet">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js"}}</script>
+<style>
+:root{color-scheme:dark;--noite:#0b1c2e;--giz:#f4f1e6;--ouro:#ffd400;--mata:#009440;--perigo:#ff4a2e;--placa:rgba(8,22,38,.74);
+  --t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px);--l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--noite);color:var(--giz);font:600 19px/1.35 "Saira Condensed","Arial Narrow",system-ui,sans-serif;-webkit-user-select:none;user-select:none;overscroll-behavior:none}
+#cena{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#vid{position:fixed;width:2px;height:2px;opacity:0;pointer-events:none}
+button{font:inherit;color:inherit;border:0;cursor:pointer;min-height:48px;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--ouro);outline-offset:3px}
+.est{font-family:"Saira Stencil One","Saira Condensed",sans-serif;font-weight:400}
+.bt{background:var(--placa);padding:0 20px;border-radius:4px}
+.bt.pr{background:var(--ouro);color:#1b1600;font-weight:700;font-size:22px;min-height:58px;padding:0 28px}
+
+#abertura{position:fixed;inset:0;display:flex;flex-direction:column;gap:16px;overflow:auto;padding:calc(var(--t) + 20px) calc(var(--r) + 24px) calc(var(--b) + 26px) calc(var(--l) + 24px);background:linear-gradient(rgba(8,22,38,0) 34%,rgba(8,22,38,.9) 66%)}
+#abertura h1{margin:auto 0 0;font-size:clamp(64px,17vw,150px);line-height:.84}
+#abertura p{margin:0;max-width:36ch;font-size:clamp(20px,2.4vw,25px);font-weight:500}
+.linha{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+#abertura small{font-size:16px;font-weight:500;color:#c5d0da;max-width:56ch}
+#abertura ul{margin:0;padding:0;list-style:none;display:grid;gap:4px;font-size:20px}
+#abertura b{color:var(--ouro)}
+fieldset{border:0;margin:0;padding:0;display:flex;gap:4px;align-items:center}
+fieldset label{position:relative;display:flex;align-items:center;min-height:44px;padding:0 14px;background:var(--placa);border-radius:4px;cursor:pointer}
+fieldset input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+fieldset label:has(:checked){background:var(--giz);color:#10202f}
+fieldset label:has(:focus-visible){outline:3px solid var(--ouro);outline-offset:2px}
+legend{float:left;margin-right:10px;padding:0}
+
+#hangar{position:fixed;inset:0;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:calc(var(--t) + 78px) 0 calc(var(--b) + 26px)}
+#hangar h2{margin:0;font-size:clamp(34px,7vw,60px);line-height:1;text-align:center;text-shadow:0 2px 12px rgba(0,0,0,.5)}
+#avioes{display:grid;grid-template-columns:repeat(3,1fr);width:min(100%,1050px);position:absolute;inset:0;margin:0 auto}
+#avioes button{pointer-events:auto;background:none;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding:0 6px 33vh;font-size:clamp(18px,4.6vw,27px);line-height:1.05;text-shadow:0 1px 8px #000,0 0 3px #000;opacity:.72}
+#avioes button[aria-pressed=true]{opacity:1;color:var(--ouro)}
+#ficha{background:var(--placa);padding:14px 18px;border-radius:4px;width:min(92vw,460px);text-align:center;z-index:1}
+#ficha p{margin:0}#ficha p+p{color:#c5d0da;font-weight:500;margin-top:2px}
+#ficha .bt{pointer-events:auto;margin-top:12px;width:100%}
+
+#painel{position:fixed;inset:0;pointer-events:none;font-variant-numeric:tabular-nums;text-shadow:0 1px 5px rgba(0,0,0,.75),0 0 2px #000}
+#painel>div{position:absolute}
+#esq{left:calc(var(--l) + 12px);top:calc(var(--t) + 6px)}
+#pontos{font-size:clamp(34px,7vw,46px);line-height:1}
+#vidas{display:flex;gap:5px;margin-top:4px}
+#vidas i,#cargas i{display:block;width:17px;height:19px;background:var(--giz);clip-path:polygon(50% 0,58% 30%,100% 72%,100% 84%,60% 78%,60% 90%,72% 100%,28% 100%,40% 90%,40% 78%,0 84%,0 72%,42% 30%)}
+#rod{left:calc(var(--l) + 12px);bottom:calc(var(--b) + 12px);display:flex;align-items:flex-end;gap:14px}
+#nivel{display:flex;gap:3px;margin-top:4px}#nivel i{width:16px;height:8px;background:rgba(244,241,230,.25)}#nivel i.on{background:var(--ouro)}
+#chefe{left:calc(var(--l) + 12px);top:calc(var(--t) + 70px);width:min(58vw,480px);font-size:20px}
+#chefe div{height:9px;background:rgba(8,22,38,.75);margin-top:3px}#chefe i{display:block;height:100%;background:var(--perigo);transform-origin:left}
+#aviso{left:50%;top:40%;transform:translate(-50%,-50%);width:92vw;text-align:center;font-size:clamp(38px,9vw,84px);line-height:.98;text-wrap:balance}
+#aviso small{display:block;font:600 clamp(20px,3vw,28px)/1.25 "Saira Condensed",sans-serif;margin-top:10px}
+#aviso.risco{color:var(--ouro)}
+#direita{position:fixed;right:calc(var(--r) + 10px);top:calc(var(--t) + 10px);display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+#espelho{width:clamp(92px,23vw,168px);height:auto;border-radius:4px;opacity:.9;background:var(--noite);pointer-events:none}
+#bPausa{width:52px;height:48px;padding:0;display:grid;place-items:center}
+#bPausa::before{content:"";width:5px;height:18px;border:solid var(--giz);border-width:0 5px;box-sizing:content-box}
+#bEsp{position:fixed;right:calc(var(--r) + 14px);bottom:calc(var(--b) + 14px);width:88px;height:88px;border-radius:50%;background:var(--ouro);color:#1b1600;font-weight:700;padding:0;line-height:1;touch-action:none}
+#bEsp span{display:block;font-size:30px;line-height:1}#bEsp[data-n="0"]{background:var(--placa);color:var(--giz)}
+#folha{position:fixed;inset:0;display:grid;place-items:center;background:rgba(8,22,38,.66);overflow:auto;padding:20px}
+#folha>div{display:grid;gap:14px;justify-items:start;width:min(100%,400px)}
+#folha h2{margin:0;font-size:clamp(48px,12vw,76px);line-height:.92}
+#folha p{margin:0;font-size:21px}#folha .bt{width:100%}
+.dado{font-size:26px;font-variant-numeric:tabular-nums}
+@media (max-height:480px){#avioes button{padding-bottom:32vh;font-size:20px}#hangar{padding-top:calc(var(--t) + 12px);padding-bottom:calc(var(--b) + 10px)}#ficha{padding:8px 14px;display:flex;gap:16px;align-items:center;width:auto;text-align:left}#ficha .bt{width:auto;margin:0;white-space:nowrap}#abertura{gap:10px}#abertura h1{font-size:52px}#abertura br{display:none}#chefe{left:50%;transform:translateX(-50%);top:calc(var(--t) + 8px);width:40vw;text-align:center}#hangar h2{font-size:30px}}
+@media (min-width:900px){#chefe{left:50%;transform:translateX(-50%);top:calc(var(--t) + 10px);text-align:center}#avioes button{padding-bottom:31vh}}
+</style>
+</head>
+<body>
+<video id="vid" playsinline muted></video>
+<canvas id="cena" aria-label="Jogo Caça no ar"></canvas>
+
+<div id="painel" hidden>
+  <div id="esq"><div id="pontos" class="est" aria-label="Pontos">0</div><div id="vidas"></div></div>
+  <div id="rod"><div>Tiro<div id="nivel"><i></i><i></i><i></i><i></i></div></div></div>
+  <div id="chefe" hidden><span id="nChefe"></span><div><i id="vChefe"></i></div></div>
+  <div id="aviso" class="est" role="status" hidden></div>
+</div>
+
+<section id="hangar" hidden>
+  <h2 class="est">Escolha o avião</h2>
+  <div id="avioes"></div>
+  <div id="ficha"><div><p id="fEsp"></p><p id="fComo"></p></div><button class="bt pr" id="bDecola">Decolar</button></div>
+</section>
+
+<button id="bEsp" hidden aria-label="Soltar especial"><span id="nEsp">3</span>especial</button>
+<div id="direita" hidden><canvas id="espelho" width="168" height="126" aria-hidden="true"></canvas><button class="bt" id="bPausa" aria-label="Pausar"></button></div>
+
+<div id="folha" hidden><div>
+  <h2 class="est" id="fT"></h2><p id="fP"></p>
+  <button class="bt pr" id="bSegue"></button>
+  <button class="bt" id="bHangar">Trocar de avião</button>
+  <fieldset id="cAlc"><legend>Movimento da mão</legend>
+    <label><input type="radio" name="alc" value="curto">Curto</label><label><input type="radio" name="alc" value="medio" checked>Médio</label><label><input type="radio" name="alc" value="longo">Longo</label></fieldset>
+  <button class="bt" id="bCam">Trocar câmera</button>
+  <button class="bt" id="bSom">Desligar som</button>
+</div></div>
+
+<main id="abertura">
+  <h1 class="est">Caça <br>no ar</h1>
+  <ul><li><b>Mão aberta</b> pilota e atira sozinha</li><li><b>Fechar a mão</b> solta o especial</li><li><b>Tirar a mão</b> pausa o jogo</li></ul>
+  <fieldset><legend>Nível</legend><label><input type="radio" name="nivel" value="recruta" checked>Recruta</label><label><input type="radio" name="nivel" value="veterano">Veterano</label></fieldset>
+  <div class="linha"><button class="bt pr" id="bIniciar">Pilotar com a mão</button><button class="bt" id="bSem">Jogar no toque</button></div>
+  <small id="notaCam">Apoie o celular de pé, com a câmera da frente vendo a sua mão. A imagem é processada neste aparelho e não é enviada. Jogo de fã, sem vínculo com a FAB.</small>
+</main>
+
+<script type="module">
+import {iniciar} from './jogo.js';
+window.caca=iniciar();
+</script>
+</body>
+</html>
