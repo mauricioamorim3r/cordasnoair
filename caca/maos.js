@@ -45,6 +45,6 @@ export class Camera{
   // só trabalha quando há quadro novo; undefined = nada novo
   ler(){const v=this.vid;if(!this.hl||v.readyState<2||v.currentTime===this.ultimo)return;this.ultimo=v.currentTime;this.rel=Math.max(this.rel+1,performance.now());
     try{const a=performance.now(),r=this.hl.detectForVideo(v,this.rel);this.ms+=(performance.now()-a-this.ms)*.1;this.falhas=0;return r}
-    catch(e){if(++this.falhas>5&&this.cria){const c=this.cria;this.cria=null;this.hl=null;c('CPU').then(h=>{this.hl=h;this.falhas=0}).catch(()=>{this.estado='falhou'})}}}
+    catch(e){if(++this.falhas<=5)return;const c=this.cria;this.cria=null;this.hl=null;if(!c)this.estado='falhou';else c('CPU').then(h=>{this.hl=h;this.falhas=0}).catch(()=>{this.estado='falhou'})}}
   fechar(){this.fluxo?.getTracks().forEach(t=>t.stop());this.fluxo=null;this.vid.srcObject=null}
 }

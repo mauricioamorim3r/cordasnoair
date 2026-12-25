@@ -12,7 +12,7 @@ export function criarSom(ctx,destino){
   const ruido=ctx.createBuffer(1,sr*2,sr);{const d=ruido.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
   const env=(p,t,a,v,d)=>{p.setValueAtTime(.0001,t);p.linearRampToValueAtTime(v,t+a);p.exponentialRampToValueAtTime(.0001,t+a+d)};
   function osc(tipo,f0,f1,t,d,v,sai=fx,a=.004){const o=ctx.createOscillator(),g=ctx.createGain();o.type=tipo;o.frequency.setValueAtTime(f0,t);if(f1!==f0)o.frequency.exponentialRampToValueAtTime(f1,t+d);env(g.gain,t,a,v,d);o.connect(g).connect(sai);o.start(t);o.stop(t+a+d+.02)}
-  function sopro(tipo,f0,f1,q,t,d,v,sai=fx,a=.003){const s=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain();s.buffer=ruido;f.type=tipo;f.Q.value=q;f.frequency.setValueAtTime(f0,t);f.frequency.exponentialRampToValueAtTime(f1,t+d);env(g.gain,t,a,v,d);s.connect(f).connect(g).connect(sai);s.start(t,Math.random());s.stop(t+a+d+.02)}
+  function sopro(tipo,f0,f1,q,t,d,v,sai=fx,a=.003){const s=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain();s.buffer=ruido;s.loop=true;f.type=tipo;f.Q.value=q;f.frequency.setValueAtTime(f0,t);f.frequency.exponentialRampToValueAtTime(f1,t+d);env(g.gain,t,a,v,d);s.connect(f).connect(g).connect(sai);s.start(t,Math.random());s.stop(t+a+d+.02)}
   const ja={};const pode=(k,s)=>{const t=ctx.currentTime;if(ctx.state!=='running'||t-(ja[k]??-9)<s)return 0;ja[k]=t;return t+.005};
   // sequenciador
   let tema=null,passo=0,quando=0;
