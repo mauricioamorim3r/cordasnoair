@@ -1,0 +1,33 @@
+// O móvel de baixo: sump com meia filtrante, skimmer, bomba, aquecedor, mídias e reservatório de água doce.
+import * as THREE from 'three';
+import {COPO,RESERVA,nivelBomba,bombaPuxa} from './vida.js';
+const lim=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
+export const PONTOS={meia:[-3.75,-2.55,1.2],copo:[-1.35,-1.35,1.2],midia:[.35,-2.75,1.2],bomba:[1.95,-3.2,1.2],aquec:[-2.55,-3.0,1.2],reserva:[4.55,-2.3,1.2],luz:[0,-.95,1.2]};
+export class Sump{
+  constructor(env){const c=this.cena=new THREE.Scene();c.environment=env;c.background=null;const M=(o)=>new THREE.MeshPhysicalMaterial({roughness:.5,envMapIntensity:.55,...o}),põe=(g,m,x,y,z,p=c)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);p.add(o);return o},cx=(a,b,d)=>new THREE.BoxGeometry(a,b,d),cil=(r,h,r2=r,s=40,ab=false)=>new THREE.CylinderGeometry(r,r2,h,s,1,ab);
+    const mdf=M({color:'#20262c',roughness:.8}),vidro=M({color:'#bfe3e6',transparent:true,opacity:.13,roughness:.05,side:THREE.DoubleSide,depthWrite:false}),bordaV=M({color:'#7fd0c4',transparent:true,opacity:.5,roughness:.1}),agua=this.agua=M({color:'#2f7f97',transparent:true,opacity:.34,roughness:.04,depthWrite:false}),acr=M({color:'#e9f4f6',transparent:true,opacity:.2,roughness:.04,depthWrite:false,side:THREE.DoubleSide}),pvc=M({color:'#d8d9d4',roughness:.45}),preto=M({color:'#15181b',roughness:.55}),verm=M({color:'#c23b22',roughness:.4}),inox=M({color:'#cfd4d6',metalness:.9,roughness:.25});
+    põe(cx(13,.45,6.2),M({color:'#2b3239',roughness:.6}),0,-.45,0);põe(cx(13,6.4,.1),mdf,0,-3.6,-2.75);põe(cx(.2,6.4,5.6),mdf,-6.2,-3.6,0);põe(cx(.2,6.4,5.6),mdf,6.2,-3.6,0);põe(cx(13,.2,6),M({color:'#171b1f',roughness:.7}),0,-6.55,0);
+    this.tira=põe(cx(10.5,.06,.16),new THREE.MeshBasicMaterial({color:'#e9f3ff'}),0,-.72,1.9);const l=this.l=new THREE.PointLight('#dcebff',42,0,1.6);l.position.set(0,-1.1,2.4);c.add(l);const l2=this.l2=new THREE.PointLight('#dcebff',16,0,1.6);l2.position.set(-3.6,-1.2,1.8);c.add(l2);c.add(new THREE.HemisphereLight('#9fb8d0','#20252b',.55));
+    // tanque do sump: três câmaras
+    const y0=-6.4,H=3.3;const parede=(x,h,z=0,p=3.2)=>{põe(cx(.05,h,p),vidro,x,y0+h/2,z);põe(cx(.05,.03,p),bordaV,x,y0+h,z);põe(cx(.05,h,.03),bordaV,x,y0+h/2,z+p/2)};parede(-4.9,H);parede(-2.95,2.55);parede(.95,2.3);parede(1.15,2.0);parede(2.9,H);põe(cx(7.8,H,.04),vidro,-1,y0+H/2,1.6);põe(cx(7.8,.03,.05),bordaV,-1,y0+H,1.6);põe(cx(7.8,.05,3.2),bordaV,-1,y0+.02,0);
+    põe(cx(1.9,2.45,3.12),agua,-3.93,y0+1.24,0);põe(cx(3.85,2.2,3.12),agua,-1,y0+1.12,0);this.ab=põe(cx(1.7,1,3.12),agua,2.02,y0+.5,0);
+    // descida e meia filtrante
+    põe(cil(.17,4.4),pvc,-3.75,-2.6,-.35);const sup=põe(cx(1.5,.09,1.3),acr,-3.75,-3.35,.35);sup.material=M({color:'#aab7bd',transparent:true,opacity:.6});this.mMeia=M({color:'#f1efe6',roughness:.95});this.meia=põe(cil(.5,1.75,.36),this.mMeia,-3.75,-4.2,.4);põe(new THREE.TorusGeometry(.5,.055,12,40).rotateX(Math.PI/2),M({color:'#e8e8e4'}),-3.75,-3.3,.4);
+    // skimmer: corpo com espuma, pescoço e copo
+    põe(cil(.62,1.9),acr,-1.35,-4.75,.3);this.esp=new THREE.ShaderMaterial({uniforms:{t:{value:0},f:{value:1},l:{value:1}},transparent:true,depthWrite:false,vertexShader:'varying vec3 p;varying vec3 n;void main(){p=position;n=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`uniform float t,f,l;varying vec3 p,n;float h(vec2 q){return fract(sin(dot(q,vec2(127.1,311.7)))*43758.5);}void main(){float a=atan(p.x,p.z)*9.,s=0.;for(int k=0;k<4;k++){float e=14.+float(k)*9.;vec2 q=vec2(a*e/20.,p.y*e*.8-t*(1.6+float(k)*.6)),i=floor(q);q.y+=h(vec2(i.x,float(k)))*9.;i=floor(q);float z=h(i+float(k)*7.);vec2 r=fract(q)-.5-(vec2(h(i+3.7),h(i+9.1))-.5)*.55;s+=step(.35,z)*smoothstep(.36*z,.05,length(r))*.42;}gl_FragColor=vec4(vec3(.88,.95,.98)*l,min(.92,(.22+s)*(.35+.65*abs(n.z)))*f);}`});
+    põe(cil(.585,1.75,.585,48,true),this.esp,-1.35,-4.78,.3);põe(cil(.3,.75,.6),acr,-1.35,-3.45,.3);põe(cil(.27,.7,.5,40,true),this.esp,-1.35,-3.45,.3);põe(cil(.26,1.1),acr,-1.35,-2.6,.3);this.esp2=põe(cil(.235,1,.235,40,true),this.esp,-1.35,-2.6,.3);põe(cil(.6,.95),acr,-1.35,-2.2,.3);põe(cil(.62,.07),verm,-1.35,-1.7,.3);põe(cil(.62,.05),verm,-1.35,-2.69,.3);this.mLama=M({color:'#3a3a17',transparent:true,opacity:.94,roughness:.25});this.lama=põe(cil(.585,1,.585),this.mLama,-1.35,-2.6,.3);põe(cx(.7,.55,.6),preto,-1.35,-5.95,.95);põe(cil(.07,1.5),verm,-.62,-4.9,.75);
+    // aquecedor
+    const q=M({color:'#dfe9ea',transparent:true,opacity:.38,roughness:.05});põe(cil(.13,1.9),q,-2.55,-5.05,1.1);põe(cil(.15,.35),preto,-2.55,-4.0,1.1);this.res=põe(cil(.06,1.2),new THREE.MeshBasicMaterial({color:'#402015'}),-2.55,-5.2,1.1);
+    // carvão e resina em reatores
+    this.mCar=M({color:'#17181a',roughness:.95});this.mRes=M({color:'#7a4526',roughness:.95});for(const[x,m]of[[.05,this.mCar],[.62,this.mRes]]){põe(cil(.23,1.5),acr,x,-4.6,.5);põe(cil(.2,1.05),m,x,-4.75,.5);põe(cil(.25,.12),preto,x,-3.8,.5);põe(cil(.25,.12),preto,x,-5.4,.5)}
+    // bomba de retorno e subida
+    põe(cx(.75,.6,.8),preto,1.95,-6.0,.4);põe(cil(.13,5.2),pvc,2.15,-3.2,-.4);põe(cil(.12,.7),verm,2.15,-2.4,-.4);
+    // reservatório de água doce e caixa de tomadas
+    põe(cx(2.35,4.0,3),vidro,4.6,-4.4,0);for(const[x,z]of[[3.43,1.5],[5.77,1.5]])põe(cx(.04,4,.04),bordaV,x,-4.4,z);põe(cx(2.38,.04,.05),bordaV,4.6,-2.4,1.5);this.mR=M({color:'#5fa9c9',transparent:true,opacity:.3,roughness:.03,depthWrite:false});this.r=põe(cx(2.28,1,2.95),this.mR,4.6,-5,0);
+    const cx2=põe(cx(2.6,.5,.18),preto,-.2,-1.35,-2.55);this.leds=[];for(let i=0;i<6;i++){const o=põe(new THREE.SphereGeometry(.045,12,8),new THREE.MeshBasicMaterial({color:'#30ff70'}),-1.2+i*.4,-1.35,-2.44);this.leds.push(o)}
+  }
+  passo(e,t,dt){const n=nivelBomba(e),h=.35+1.45*lim(n);this.ab.scale.y=h;this.ab.position.y=-6.4+h/2;const r=Math.max(.02,3.8*e.reserv/RESERVA);this.r.scale.y=r;this.r.position.y=-6.38+r/2;
+    const l=Math.max(.015,.92*e.lama/COPO);this.lama.scale.y=l;this.lama.position.y=-2.66+l/2;const s=lim(e.meia.sujo/12);this.mMeia.color.setRGB(.92-.55*s,.9-.58*s,.82-.62*s);
+    const on=e.eq.energia,sk=e.sk||0;this.esp.uniforms.t.value+=dt*(sk>0?1:0);this.esp.uniforms.f.value+=((sk>0?.55+.45*sk:0)-this.esp.uniforms.f.value)*dt*.6;this.esp.uniforms.l.value=on?.8:.2;this.res.material.color.set(e.aq?'#ff5a1c':'#402015');
+    this.tira.material.color.set(on?'#e9f3ff':'#30353a');this.l.intensity=on?42:4;this.l2.intensity=on?16:1;const q=e.eq,v=[q.retorno,q.skimmer,q.circ,q.aquec,q.luz,q.ato];this.leds.forEach((o,i)=>o.material.color.set(on&&v[i]?'#30ff70':'#ff3020'));this.agua.color.setRGB(.18-.02*lim(e.a.doc/8),.5-.06*lim(e.a.doc/8),.59-.3*lim(e.a.doc/8))}
+}

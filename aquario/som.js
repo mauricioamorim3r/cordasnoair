@@ -1,0 +1,12 @@
+// Som do aquário: água caindo no sump, zumbido das bombas, bolhas e toques. Tudo sintetizado.
+export function criarSom(ctx,saida){
+  const m=ctx.createGain();m.gain.value=0;m.connect(saida);m.gain.setTargetAtTime(.5,ctx.currentTime,1.2);const n=ctx.createBuffer(2,ctx.sampleRate*4,ctx.sampleRate);for(let c=0;c<2;c++){const d=n.getChannelData(c);let b=0;for(let i=0;i<d.length;i++){const w=Math.random()*2-1;b=b*.97+w*.03;d[i]=w*.35+b*2.2}const f=ctx.sampleRate*.2|0;for(let i=0;i<f;i++){const k=i/f;d[i]=d[i]*k+d[d.length-f+i]*(1-k)}}
+  const laco=(tipo,f,q,v)=>{const s=ctx.createBufferSource(),b=ctx.createBiquadFilter(),g=ctx.createGain();s.buffer=n;s.loop=true;s.loopEnd=3.8;b.type=tipo;b.frequency.value=f;b.Q.value=q;g.gain.value=v;s.connect(b).connect(g).connect(m);s.start(0,Math.random()*3);return{b,g}};
+  const agua=laco('bandpass',620,.5,0),chia=laco('highpass',2600,.4,0),grave=laco('lowpass',130,.6,0);const h=ctx.createOscillator(),hg=ctx.createGain();h.type='triangle';h.frequency.value=60;hg.gain.value=0;h.connect(hg).connect(m);h.start();
+  function bolha(f=500+Math.random()*900,v=.05){const t=ctx.currentTime,o=ctx.createOscillator(),g=ctx.createGain();o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*1.9,t+.06);g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+.006);g.gain.exponentialRampToValueAtTime(.0001,t+.09);o.connect(g).connect(m);o.start(t);o.stop(t+.1)}
+  const T=(p,v,k=.4)=>p.setTargetAtTime(v,ctx.currentTime,k);let tb=0;
+  return{passo(e,dt,o){const on=e.eq.energia,r=on&&e.eq.retorno&&!o.ar,s=o.sump?1.7:1;T(agua.g.gain,r?.05*s:0);T(chia.g.gain,r?.007*s:0);T(grave.g.gain,on?(.03+.05*o.fluxo)*s:0);T(hg.gain,on?.006*s:0);tb-=dt;if(tb<0&&on){if(o.ar){bolha(300+Math.random()*700,.07);tb=.03+Math.random()*.1}else{if(r)bolha(undefined,.012*s);tb=.12+Math.random()*.6}}},
+    cai(){for(let i=0;i<5;i++)setTimeout(()=>bolha(700+Math.random()*900,.035),i*35)},come(){bolha(240+Math.random()*120,.045)},raspa(v){T(chia.g.gain,.02+.04*v,.02)},suga(){bolha(180+Math.random()*200,.05)},
+    batida(){const t=ctx.currentTime,o=ctx.createOscillator(),g=ctx.createGain();o.frequency.setValueAtTime(210,t);o.frequency.exponentialRampToValueAtTime(90,t+.09);g.gain.setValueAtTime(.35,t);g.gain.exponentialRampToValueAtTime(.0001,t+.16);o.connect(g).connect(m);o.start(t);o.stop(t+.17)},
+    clique(){bolha(900,.03)},volume(l){T(m.gain,l?.5:0,.1)}}
+}
