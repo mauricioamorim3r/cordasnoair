@@ -22,7 +22,7 @@ const LUZES=THREE.ShaderChunk.lights_fragment_begin.replace('getDirectionalLight
 if(!LUZES.includes('caustica'))console.warn('aquário: a versão do three mudou o trecho de luz direcional');
 // veste um material padrão com a água. vc/fc: variáveis; v: posição; cor: albedo; nor: normal; bri: brilho próprio
 export function molha(m,chave,o={}){
-  if('rocha areia corte fundo preto'.includes(chave))m.userData.env=.45;
+  if('rocha areia corte fundo preto'.includes(chave))m.userData.env=.45;if(o.env!=null)m.userData.env=o.env;
   m.onBeforeCompile=s=>{Object.assign(s.uniforms,U,o.u||{});
     s.vertexShader=('varying vec3 vMundo;uniform float uT,uEspelho;uniform vec3 uCorrente;uniform vec4 uMao;\n'+(o.vc||'')+s.vertexShader).replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\n'+(o.vn||'')).replace('#include <begin_vertex>','#include <begin_vertex>\n'+(o.v||'')).replace('#include <project_vertex>',`#include <project_vertex>
       {vec4 q=vec4(transformed,1.);

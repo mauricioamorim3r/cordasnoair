@@ -101,10 +101,10 @@ Com a câmera:
 
 Tudo também funciona com toque e mouse. A imagem da câmera é processada no aparelho e não é enviada.
 
-A resolução acompanha a da tela, até 7680 × 4320, e baixa sozinha se o aparelho não der conta. "Foto em 8K" salva uma imagem de 7680 × 4320.
+A resolução acompanha a da tela, até 7680 × 4320, e baixa sozinha se o aparelho não der conta. "Foto em 8K" salva uma imagem de 7680 × 4320. As texturas têm de 1536 a 2400 pontos de largura; o celular usa a pasta `arte/leve/`, com metade disso, menos tentáculos e sombra e reflexo refeitos em quadros alternados.
 
 Arquivos: `vida.js` (simulação), `cena.js` (montagem e câmera), `agua.js` (cáusticas, luz e acabamento), `recife.js` (rocha, areia e corais), `peixes.js` (nado e comportamento), `sump.js` (filtros), `maos.js`, `som.js`, `app.js`. Para conferir a simulação: `node aquario/fonte/teste-vida.mjs`. A rocha e os corais ramificados saem de `aquario/fonte/recife.py` (Blender 5.3).
 
 É uma simulação para brincar e aprender, não um guia para tratar animais reais.
 
-Créditos: as texturas de peixes, rocha, areia e três corais foram geradas com Qwen-Image 2.1 Turbo, cuja licença só permite uso não comercial; para uso comercial, troque esses arquivos de `aquario/arte/`. Mãos e rosto com MediaPipe (Apache 2.0); three.js (MIT).
+Créditos: as texturas de peixes, rocha, areia e três corais (cérebro, placas e zoantídeos) foram geradas com Qwen-Image 2.1 Turbo, cuja licença só permite uso não comercial; para uso comercial, troque esses arquivos de `aquario/arte/`. Mãos e rosto com MediaPipe (Apache 2.0); three.js (MIT).
