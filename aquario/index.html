@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Aquário no ar</title>
+<meta name="description" content="Um aquário marinho que precisa de cuidado de verdade: água, filtros, luz, peixes e corais. Você cuida dele com as mãos, pela câmera.">
+<meta name="theme-color" content="#04101c">
+<link rel="icon" href="../icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js"}}</script>
+<style>
+:root{color-scheme:dark;--fundo:#04101c;--placa:rgba(6,18,30,.80);--placa2:rgba(150,196,224,.13);--txt:#eef5f8;--txt2:#a9bfcc;--acao:#ff8552;--tinta:#241006;--bom:#6fd6a4;--aten:#ffc857;--ruim:#ff7b6b;
+  --t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px);--l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px)}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--fundo);color:var(--txt);font:500 16px/1.4 "Hanken Grotesk",system-ui,sans-serif;-webkit-user-select:none;user-select:none;overscroll-behavior:none}
+#cena{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#vid{position:fixed;width:2px;height:2px;opacity:0;pointer-events:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acao);outline-offset:2px}
+h1,h2,h3,p,ul{margin:0;padding:0}ul{list-style:none}
+.bt{min-height:46px;padding:0 18px;border-radius:12px;background:var(--placa2);font-weight:600}
+.bt.pr{background:var(--acao);color:var(--tinta)}.bt:disabled{opacity:.45;cursor:default}
+.num{font-variant-numeric:tabular-nums}
+
+#abertura{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;gap:18px;overflow:auto;padding:calc(var(--t) + 24px) calc(var(--r) + 28px) calc(var(--b) + 30px) calc(var(--l) + 28px);background:linear-gradient(rgba(4,16,28,.05) 25%,rgba(4,16,28,.88) 72%);z-index:9}
+#abertura h1{font-size:clamp(46px,9vw,104px);line-height:.95;font-weight:700;letter-spacing:-.035em;margin-top:auto}
+#abertura p{max-width:46ch;font-size:clamp(18px,1.6vw,21px)}#abertura small{color:var(--txt2);max-width:62ch;font-size:14.5px}
+.linha{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+#abertura .bt{min-height:54px;padding:0 24px;font-size:18px}
+fieldset{border:0;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}legend{padding:0;margin-bottom:8px;color:var(--txt2)}
+.op{position:relative;display:flex;align-items:center;min-height:46px;padding:0 16px;border-radius:12px;background:var(--placa2);cursor:pointer;font-weight:600}
+.op input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}.op:has(:checked){background:var(--txt);color:#0a1c2a}.op:has(:focus-visible){outline:3px solid var(--acao);outline-offset:2px}
+#carga{height:4px;border-radius:2px;background:var(--placa2);max-width:340px;overflow:hidden}#carga i{display:block;height:100%;width:100%;background:var(--acao);transform:scaleX(0);transform-origin:left;transition:transform .2s}
+
+#visor{position:fixed;left:calc(var(--l) + 14px);top:calc(var(--t) + 12px);display:flex;flex-direction:column;align-items:flex-start;gap:8px;max-width:min(330px,calc(100vw - 100px))}
+#relogio{display:flex;gap:14px;align-items:baseline;background:var(--placa);border-radius:12px;padding:8px 14px;font-weight:600;font-size:18px}#relogio small{font-size:14px;color:var(--txt2);font-weight:500}
+#fazer{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+#fazer button{background:var(--placa);border-radius:12px;min-height:40px;padding:6px 14px;text-align:left;font-weight:600;font-size:15px}
+#fazer button[data-u="2"]{color:var(--aten)}#fazer button[data-u="3"]{background:var(--ruim);color:#2a0905}
+#abas{position:fixed;right:calc(var(--r) + 14px);top:calc(var(--t) + 12px);display:flex;flex-direction:column;gap:6px}
+#abas button,#dock button{display:grid;justify-items:center;align-content:center;gap:3px;width:66px;min-height:58px;border-radius:14px;background:var(--placa);font-size:13px;font-weight:600;position:relative}
+#abas svg,#dock svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#abas button[aria-expanded=true],#dock button[aria-pressed=true]{background:var(--txt);color:#0a1c2a}
+#dock{position:fixed;left:50%;bottom:calc(var(--b) + 14px);transform:translateX(-50%);display:flex;gap:6px}#dock button{width:76px}
+#dica{position:fixed;left:50%;bottom:calc(var(--b) + 92px);transform:translateX(-50%);background:var(--placa);border-radius:12px;padding:10px 16px;max-width:min(92vw,520px);width:max-content;text-align:center;text-wrap:balance}
+#folha{position:fixed;right:calc(var(--r) + 92px);top:calc(var(--t) + 12px);bottom:calc(var(--b) + 14px);width:min(390px,calc(100vw - 110px));background:rgba(6,18,30,.93);border-radius:18px;display:flex;flex-direction:column;overflow:hidden}
+#folha header{display:flex;justify-content:space-between;align-items:center;padding:14px 10px 8px 20px}#folha h2{font-size:23px;letter-spacing:-.015em}
+#fecha{width:46px;height:46px;border-radius:12px;font-size:26px;line-height:1}
+#corpo{overflow:auto;padding:4px 20px 22px;display:grid;gap:18px;align-content:start;overscroll-behavior:contain}
+#corpo h3{font-size:15px;color:var(--txt2);font-weight:600;margin-bottom:8px}#corpo p{text-wrap:pretty}.s{color:var(--txt2);font-size:14.5px}
+.li{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:9px 0;border-top:1px solid rgba(150,196,224,.14)}.li:first-child{border-top:0}.li>div{flex:1}.li b{font-weight:600;display:block}
+.li .bt{min-height:42px;padding:0 14px;font-size:15px;flex:none}
+.bar{height:6px;border-radius:3px;background:var(--placa2);margin-top:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--bom);transform-origin:left}.bar i.a{background:var(--aten)}.bar i.r{background:var(--ruim)}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}td,th{text-align:left;padding:7px 0;border-top:1px solid rgba(150,196,224,.14);font-weight:500}th{font-size:13.5px;color:var(--txt2);border:0;padding-top:0}td:nth-child(2){font-weight:700;white-space:nowrap}td:nth-child(3){font-size:13.5px;color:var(--txt2);white-space:nowrap}td:last-child{text-align:right;font-size:14px;font-weight:600;white-space:nowrap}
+.ok{color:var(--bom)}.at{color:var(--aten)}.ru{color:var(--ruim)}
+.chave{position:relative;width:54px;height:32px;border-radius:16px;background:#3a4a56;flex:none;transition:background .15s}.chave::after{content:"";position:absolute;left:4px;top:4px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .15s}.chave[aria-checked=true]{background:var(--bom)}.chave[aria-checked=true]::after{transform:translateX(22px)}
+.reg{display:grid;gap:6px}.reg span{display:flex;justify-content:space-between}input[type=range]{width:100%;height:34px;accent-color:var(--acao);margin:0}
+select{font:inherit;color:inherit;background:var(--placa2);border:0;border-radius:10px;min-height:42px;padding:0 10px}option{color:#111}
+.graf{width:100%;height:74px;display:block}.graf path{fill:none;stroke:var(--acao);stroke-width:2;vector-effect:non-scaling-stroke}.graf rect{fill:rgba(111,214,164,.16)}
+#pinos button{position:fixed;transform:translate(-50%,-50%);background:var(--placa);border-radius:11px;padding:6px 12px;min-height:42px;font-size:14px;font-weight:600;line-height:1.2;text-align:left}#pinos small{display:block;color:var(--txt2);font-weight:500;font-size:13px}
+#pinos button.at{outline:2px solid var(--aten);color:var(--txt)}
+#ficha{position:fixed;left:calc(var(--l) + 14px);bottom:calc(var(--b) + 14px);width:min(330px,calc(100vw - 28px));background:rgba(6,18,30,.93);border-radius:18px;padding:16px 18px;display:grid;gap:10px;z-index:3}#ficha h2{font-size:20px;letter-spacing:-.01em}#ficha em{font-style:italic;color:var(--txt2);font-size:14.5px}
+.mao{position:fixed;left:0;top:0;width:58px;height:58px;margin:-29px 0 0 -29px;pointer-events:none;z-index:12;will-change:transform}.mao svg{width:100%;height:100%;overflow:visible}.mao circle{fill:none;stroke:#fff;stroke-width:2.5;opacity:.85}.mao .p{stroke:var(--acao);stroke-width:5;stroke-dasharray:151;stroke-dashoffset:151;transform:rotate(-90deg);transform-origin:center}.mao[data-g=pinca] .a,.mao[data-g=punho] .a{fill:rgba(255,133,82,.55);stroke:var(--acao)}
+#aviso{position:fixed;left:50%;top:calc(var(--t) + 14px);transform:translateX(-50%);background:var(--txt);color:#0a1c2a;border-radius:12px;padding:10px 18px;font-weight:600;max-width:min(88vw,460px);width:max-content;text-align:center;z-index:11}
+@media (max-width:760px){
+  #folha{left:calc(var(--l) + 8px);right:calc(var(--r) + 8px);top:auto;bottom:calc(var(--b) + 8px);width:auto;height:min(54vh,520px)}
+  #abas button{width:58px;min-height:52px;font-size:12px}#dock button{width:72px}
+  body.aberta #dock,body.aberta #dica,body.aberta #fazer{display:none}#ficha{right:calc(var(--r) + 14px);width:auto}body.ficha #dock,body.ficha #dica{display:none}}
+@media (max-height:500px){#abas{flex-direction:row}#abas button{min-height:48px}#abas svg{display:none}#folha{right:calc(var(--r) + 14px);top:calc(var(--t) + 68px)}#dock button{min-height:48px}#dock svg{display:none}#dica{bottom:calc(var(--b) + 70px)}#abertura h1{font-size:44px}#abertura{gap:10px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<video id="vid" playsinline muted></video>
+<canvas id="cena" aria-label="Aquário marinho"></canvas>
+
+<div id="tela" hidden>
+  <div id="visor"><div id="relogio" class="num"><span id="vTemp"></span><span id="vHora"></span><small id="vVel"></small></div><div id="fazer"></div></div>
+  <nav id="abas" aria-label="Painéis">
+    <button data-aba="agua" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M12 3s6.5 7 6.5 11.5a6.5 6.5 0 0 1-13 0C5.500 10 12 3 12 3z"/></svg>Água</button>
+    <button data-aba="filtros" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 5h16l-6 8v6l-4-2v-4z"/></svg>Filtros</button>
+    <button data-aba="luz" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 6h16M6 10l-2 9M12 10v9M18 10l2 9"/></svg>Luz</button>
+    <button data-aba="bichos" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M3 12c3-5 9-6 13-1l5-4v10l-5-4c-4 5-10 4-13-1z"/><path d="M7.500 11.500v.01"/></svg>Bichos</button>
+    <button data-aba="mais" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14"/></svg>Mais</button>
+  </nav>
+  <div id="pinos"></div>
+  <div id="dica" role="status" hidden></div>
+  <div id="dock" role="toolbar" aria-label="Ferramentas">
+    <button data-f="mao" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M8 13V5.500a1.500 1.500 0 0 1 3 0V11m0-6.500a1.500 1.500 0 0 1 3 0V11m0-4.500a1.500 1.500 0 0 1 3 0V15a6 6 0 0 1-6 6c-3 0-4-1.500-7-6.500a1.500 1.500 0 0 1 2.600-1.500L8 14.500"/></svg>Mão</button>
+    <button data-f="comida" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M7 8h10l-1 12H8zM8 4h8v4H8zM10.500 12v.01M13.500 14v.01M11 16.500v.01"/></svg>Comida</button>
+    <button data-f="ima" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 8h16v7H4zM7 15v3M12 15v3M17 15v3M8 8V5h8v3"/></svg>Limpador</button>
+    <button data-f="sifao" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M6 21l1.500-8h5L14 21zM10 13V7a3 3 0 0 1 6 0v3"/></svg>Sifão</button>
+  </div>
+  <section id="folha" hidden aria-labelledby="fTit"><header><h2 id="fTit"></h2><button id="fecha" aria-label="Fechar">×</button></header><div id="corpo"></div></section>
+  <section id="ficha" hidden></section>
+</div>
+<div id="aviso" role="status" hidden></div>
+
+<main id="abertura">
+  <h1>Aquário<br>no ar</h1>
+  <p>Um recife de 380 litros que vive mesmo quando a página está fechada. Alimente, limpe, teste a água e cuide dos filtros, com as mãos diante da câmera.</p>
+  <fieldset id="fModo" hidden><legend>Como quer começar</legend>
+    <label class="op"><input type="radio" name="modo" value="maduro" checked>Aquário pronto, com peixes e corais</label>
+    <label class="op"><input type="radio" name="modo" value="novo">Do zero, esperando o ciclo da água</label></fieldset>
+  <div id="carga" role="progressbar" aria-label="Carregando"><i></i></div>
+  <div class="linha"><button class="bt pr" id="bCam" disabled>Abrir com a câmera</button><button class="bt" id="bSem" disabled>Usar o toque</button></div>
+  <small id="nota">A câmera lê as suas mãos e a posição do rosto, para o aquário mudar de perspectiva como uma janela. A imagem é processada neste aparelho e não é enviada.</small>
+</main>
+<script type="module">import {iniciar} from './app.js';iniciar();</script>
+</body>
+</html>

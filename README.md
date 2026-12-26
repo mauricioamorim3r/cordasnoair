@@ -76,3 +76,35 @@ A imagem da câmera é processada no aparelho e não é enviada.
 Arquivos: `app.js` (telas, traço, controles e câmera), `reconhecer.js` com `rede.json` e `rede.bin` (reconhecedor), `brinquedos.js` (modelos), `materiais.js` (pintura, pelo, tecido, madeira e metal), `maos.js` (gestos da mão), `fisica.js`, `ambiente.js` e `olho3d.js` (superfícies), `som.js`.
 
 Créditos: reconhecedor treinado com [Quick, Draw!](https://github.com/googlecreativelab/quickdraw-dataset) (Google, CC BY 4.0); profundidade com Depth Anything V2 Small (Apache 2.0); mãos com MediaPipe (Apache 2.0); three.js (MIT).
+
+## Aquário no ar
+
+Um aquário marinho de 380 litros que precisa de cuidado de verdade. Fica na pasta [`aquario/`](aquario/), em https://mauricioamorim3r.github.io/cordasnoair/aquario/
+
+- Começo: aquário pronto, com 10 peixes e 9 corais e anêmonas, ou do zero, esperando o ciclo da água (cerca de 3 semanas).
+- O tempo é real e continua com a página fechada, até 30 dias por ausência. Dá para acelerar em "Mais".
+- Água: amônia, nitrito, nitrato, fosfato, alcalinidade, cálcio, magnésio, pH, oxigênio, salinidade e temperatura. Os números só aparecem depois de um teste. Troca parcial, dosagem e reposição da água que evapora.
+- Filtros: skimmer, meia filtrante, carvão, resina, bombas, aquecedor e ventoinha. Sem energia, falta oxigênio em horas.
+- Luz: horário, branco e azul. Corais pedem luz e corrente na medida e branqueiam com calor.
+- Peixes: fome, estresse, brigas, doença dos pontos brancos, hospital e aclimatação.
+
+Com a câmera:
+
+| Gesto | Efeito |
+|---|---|
+| Mão aberta e parada | Os peixes vêm ver |
+| Mão rápida | Os peixes fogem |
+| Pinça que abre (Comida) | Solta comida |
+| Punho (Limpador, Sifão) | Esfrega o vidro, suga a sujeira da areia |
+| Apontar e esperar | Aciona um botão ou abre a ficha do bicho |
+| Mover a cabeça | Muda a perspectiva, como numa janela |
+
+Tudo também funciona com toque e mouse. A imagem da câmera é processada no aparelho e não é enviada.
+
+A resolução acompanha a da tela, até 7680 × 4320, e baixa sozinha se o aparelho não der conta. "Foto em 8K" salva uma imagem de 7680 × 4320.
+
+Arquivos: `vida.js` (simulação), `cena.js` (montagem e câmera), `agua.js` (cáusticas, luz e acabamento), `recife.js` (rocha, areia e corais), `peixes.js` (nado e comportamento), `sump.js` (filtros), `maos.js`, `som.js`, `app.js`. Para conferir a simulação: `node aquario/fonte/teste-vida.mjs`. A rocha e os corais ramificados saem de `aquario/fonte/recife.py` (Blender 5.3).
+
+É uma simulação para brincar e aprender, não um guia para tratar animais reais.
+
+Créditos: as texturas de peixes, rocha, areia e três corais foram geradas com Qwen-Image 2.1 Turbo, cuja licença só permite uso não comercial; para uso comercial, troque esses arquivos de `aquario/arte/`. Mãos e rosto com MediaPipe (Apache 2.0); three.js (MIT).
