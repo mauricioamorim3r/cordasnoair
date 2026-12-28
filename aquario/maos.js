@@ -18,7 +18,16 @@ export class Maos{ // devolve, por mão: x,y na tela (0..1), vel em telas/s, ges
     return this.m}
 }
 export class Camera extends Base{
-  async abrir(){await super.abrir();this.rosto={x:.5,y:.5,tam:0,t:-9}}
+  // id: câmera escolhida; vazio = a do navegador. Pede imagem larga no computador, que não corta os lados da webcam
+  async abrir(id='',largo=true){this.fechar();const n=this.pedido,quer={width:{ideal:largo?960:640},height:{ideal:largo?540:480},frameRate:{ideal:30}},pede=v=>navigator.mediaDevices.getUserMedia({video:{...quer,...v},audio:false});
+    let f;try{f=await pede(id?{deviceId:{exact:id}}:{facingMode:'user'})}catch(x){if(!id||x.name!=='OverconstrainedError'&&x.name!=='NotFoundError')throw x;f=await pede({facingMode:'user'})}
+    const cancelado=()=>{if(n!==this.pedido){f.getTracks().forEach(t=>t.stop());throw Object.assign(new Error,{name:'Cancelada'})}};cancelado();
+    this.fluxo=f;this.vid.srcObject=f;const trilha=f.getVideoTracks()[0],s=trilha.getSettings();this.frente=s.facingMode!=='environment';this.id=s.deviceId||'';trilha.onended=()=>{if(this.fluxo===f)this.aoCair?.()};
+    // câmera presa em outro programa às vezes abre e nunca manda imagem
+    let tm;const ok=await Promise.race([this.vid.play().then(()=>true,()=>false),new Promise(r=>tm=setTimeout(r,8000,false))]);clearTimeout(tm);cancelado();if(!ok){this.fechar();throw Object.assign(new Error,{name:'SemImagem'})}
+    this.ultimo=-1;this.falhas=0;this.rosto={x:.5,y:.5,tam:0,t:-9}}
+  get viva(){return this.fluxo?.getVideoTracks()[0]?.readyState==='live'}
+  fechar(){this.pedido=(this.pedido||0)+1;super.fechar()}
   async rastrear(){await super.rastrear();if(this.fd)return;try{const M=await import(MP+'/vision_bundle.mjs'),fs=await M.FilesetResolver.forVisionTasks(MP+'/wasm');this.fd=await M.FaceDetector.createFromOptions(fs,{baseOptions:{modelAssetPath:ROSTO,delegate:'GPU'},runningMode:'VIDEO',minDetectionConfidence:.5})}catch(e){this.fd=null}} // sem rosto, só perde a perspectiva
   olhar(t){const v=this.vid;if(!this.fd||v.readyState<2||(this.nr=(this.nr||0)+1)%3)return this.rosto;this.rf=Math.max((this.rf||0)+1,performance.now());try{const d=this.fd.detectForVideo(v,this.rf).detections.sort((a,b)=>b.boundingBox.width-a.boundingBox.width)[0];if(d){const b=d.boundingBox,x=(b.originX+b.width/2)/v.videoWidth;Object.assign(this.rosto,{x:this.frente?1-x:x,y:(b.originY+b.height*.45)/v.videoHeight,tam:b.width/v.videoWidth,t})}}catch(e){if(++this.falhas>8)this.fd=null}return this.rosto}
 }

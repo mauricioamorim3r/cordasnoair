@@ -99,6 +99,8 @@ Com a câmera:
 | Apontar e esperar | Aciona um botão ou abre a ficha do bicho |
 | Mover a cabeça | Muda a perspectiva, como numa janela |
 
+Sua imagem aparece num quadro à esquerda, inteira e sem zoom. No botão "Câmera" dá para reiniciar, trocar de câmera, esconder a imagem ou fechar.
+
 Tudo também funciona com toque e mouse. A imagem da câmera é processada no aparelho e não é enviada.
 
 A resolução acompanha a da tela, até 7680 × 4320, e baixa sozinha se o aparelho não der conta. "Foto em 8K" salva uma imagem de 7680 × 4320. As texturas têm de 1536 a 2400 pontos de largura; o celular usa a pasta `arte/leve/`, com metade disso, menos tentáculos e sombra e reflexo refeitos em quadros alternados.
