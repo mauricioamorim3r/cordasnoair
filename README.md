@@ -110,3 +110,17 @@ Arquivos: `vida.js` (simulação), `cena.js` (montagem e câmera), `agua.js` (c�
 É uma simulação para brincar e aprender, não um guia para tratar animais reais.
 
 Créditos: as texturas de peixes, rocha, areia e três corais (cérebro, placas e zoantídeos) foram geradas com Qwen-Image 2.1 Turbo, cuja licença só permite uso não comercial; para uso comercial, troque esses arquivos de `aquario/arte/`. Mãos e rosto com MediaPipe (Apache 2.0); three.js (MIT).
+
+## Laboratório de medição
+
+Cinco equipamentos de medição para abrir, explodir, cortar e ver funcionando, com as contas rodando ao vivo. Fica na pasta [`laboratorio/`](laboratorio/), em https://mauricioamorim3r.github.io/cordasnoair/laboratorio/
+
+- **Venturi** (ISO 5167-4): pressão caindo na garganta, piezômetros, perda permanente e cavitação.
+- **Placa de orifício** (ISO 5167-2): coeficiente de Reader-Harris/Gallagher por iteração, vena contracta, recirculação e aresta gasta.
+- **Turbina** (API MPMS 5.3): rotor, pulsos no osciloscópio, Q = f / K, erro em vazão baixa e mancal gasto.
+- **Transmissor de pressão diferencial**: diafragma, 4 a 20 mA, NAMUR NE 43, HART e tensão nos terminais.
+- **Separador trifásico**: lei de Stokes, vertedouro, extrator de névoa, Souders-Brown e golfada.
+
+Mouse ou mãos pela câmera (pinça gira e amplia; aponte e segure numa peça para abrir a ficha). Equipamentos genéricos, sem fabricante, e geometria ilustrativa. É material de treino: as simplificações estão marcadas em cada tela, e não substitui norma, cálculo de projeto nem manual do fabricante.
+
+Créditos: three.js (MIT); mãos com MediaPipe (Apache 2.0).
