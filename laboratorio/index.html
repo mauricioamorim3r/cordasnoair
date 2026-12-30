@@ -1,0 +1,961 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Laboratório de medição</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<style>
+:root{color-scheme:dark;--bg:#0e0a0d;--ink:#f6f0f3;--mute:#b9a9b2;--acc:#ff5a5f;--sup:#2e1a25;--line:#4a2f3c;--ok:#7ee0c3;--bad:#ff5a5f;--warn:#ffe066;--glass:rgba(16,10,14,.8);--mono:'JetBrains Mono',ui-monospace,monospace}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.5 Sora,system-ui,sans-serif;overflow:hidden}
+button,select,input{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;border:0;border-radius:999px;min-height:44px;padding:0 16px;background:var(--sup)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+button.aim{outline:4px solid var(--warn);outline-offset:3px;background:linear-gradient(90deg,var(--warn) var(--p,0%),var(--sup) var(--p,0%))!important;color:#160b12!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#vid{position:fixed;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
+#vid.cover{object-fit:cover}
+#vid.mir{transform:scaleX(-1)}
+#stage{position:fixed;inset:0}
+#stage canvas{display:block}
+#lab{position:fixed;inset:0;pointer-events:none}
+#ov{position:fixed;inset:0;pointer-events:none}
+.tag{font:600 12px Sora,sans-serif;color:#fff;background:rgba(16,10,14,.82);padding:2px 8px;border-radius:7px;border:1px solid var(--line);white-space:nowrap}
+.tag.sel{background:var(--warn);color:#160b12;border-color:var(--warn)}
+.gauge{font:700 12px var(--mono);color:#160b12;background:var(--ok);padding:1px 7px;border-radius:7px;white-space:nowrap}
+.gauge.lo{background:#ffb070}.gauge.al{background:var(--bad);color:#fff}
+#hud{position:fixed;top:0;left:0;right:0;padding:calc(env(safe-area-inset-top) + 10px) 16px 8px;display:flex;justify-content:space-between;gap:12px;pointer-events:none;background:linear-gradient(var(--glass),transparent)}
+#hud h1{margin:0;font-size:24px;line-height:1.1}
+#sub{color:var(--mute);font-size:14px}
+#st{color:var(--mute);font-size:14px;text-align:right;max-width:40%}
+#rail{position:fixed;left:calc(env(safe-area-inset-left) + 10px);top:84px;bottom:56px;display:flex;flex-direction:column;justify-content:space-evenly;gap:10px;padding:12px;background:var(--glass);border-radius:24px;overflow:auto}
+#rail button{width:170px;min-height:clamp(44px,7vh,66px);flex:none;font-size:15px;line-height:1.2}
+#lockB{position:fixed;top:calc(env(safe-area-inset-top) + 12px);left:50%;transform:translateX(-50%);padding:7px 16px;border-radius:999px;font-weight:700;font-size:15px;pointer-events:none;white-space:nowrap}
+#lockB.lk{background:var(--ok);color:#160b12}#lockB.un{background:var(--acc);color:#fff}
+#hint{position:fixed;left:200px;right:440px;bottom:calc(env(safe-area-inset-bottom) + 12px);text-align:center;font-size:14px;color:var(--ink);text-shadow:0 1px 6px #000;pointer-events:none}
+#side{position:fixed;top:72px;right:10px;bottom:10px;width:min(420px,calc(100% - 20px));background:rgba(22,13,19,.94);border:1px solid var(--line);border-radius:20px;display:flex;flex-direction:column;overflow:hidden}
+#tabs{display:flex;gap:6px;padding:10px 12px 0}
+#tabs button{flex:1;min-height:44px;font-size:14px;padding:0 8px}
+#pane{flex:1;overflow-y:auto;padding:12px 18px 18px;-webkit-user-select:text;user-select:text}
+#pane h2{margin:0 0 4px;font-size:24px;line-height:1.15}
+#pane h3{margin:16px 0 6px;font-size:15px;color:var(--warn)}
+#pane p{margin:6px 0;font-size:14.5px}
+.ref{font-size:12.5px;color:var(--mute);margin-top:10px}
+.kv{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:4px 10px;font-size:14px;margin-top:8px}
+.kv b{color:var(--mute);font-weight:600}
+.fx{font-family:var(--mono);font-size:13.5px;background:#2a1520;padding:8px 10px;border-radius:10px;margin-top:8px;overflow-x:auto;white-space:pre-wrap}
+.step{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:7px 0;border-bottom:1px solid #2c1722;font-size:13.5px;align-items:baseline}
+.step .f{font-family:var(--mono);color:var(--mute);font-size:12.5px;grid-column:1/3}
+.step .n{color:var(--ink)}
+.step .v{font-family:var(--mono);font-weight:700;color:var(--ok);text-align:right;white-space:nowrap}
+.step.hi .v{color:var(--warn);font-size:16px}
+.flag{display:grid;grid-template-columns:24px minmax(0,1fr);gap:6px;font-size:13.5px;padding:4px 0}
+.flag i{font-style:normal;font-weight:800;text-align:center}
+.flag.ok i{color:var(--ok)}.flag.bad i{color:var(--bad)}.flag.na i{color:var(--mute)}
+.ctl{margin:8px 0}
+.ctl label{display:flex;justify-content:space-between;font-size:13.5px;gap:8px}
+.ctl output{font-weight:700;font-family:var(--mono)}
+.ctl input[type=range]{width:100%;height:34px;accent-color:var(--acc)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.chips button{min-height:40px;font-size:13.5px;padding:0 12px}
+.small{font-size:12.5px;color:var(--mute)}
+#graph{width:100%;height:190px;display:block;background:#120a0f;border:1px solid var(--line);border-radius:12px;margin:8px 0 2px}
+.note{font-size:12.5px;color:var(--warn);background:#2a2110;border-radius:10px;padding:8px 10px;margin:8px 0}
+@media(max-width:900px){#rail{top:auto;bottom:0;left:0;right:0;flex-direction:row;flex-wrap:wrap;justify-content:center;border-radius:0;padding:8px}#rail button{width:auto;min-height:44px}#hint{left:12px;right:12px;bottom:auto;top:64px}#side{top:auto;bottom:64px;height:46vh;right:8px;left:8px;width:auto}}
+#intro{position:fixed;inset:0;display:grid;place-items:center;padding:24px;background:radial-gradient(120% 80% at 50% 30%,#2e1a25,var(--bg) 70%);overflow:auto;z-index:5}
+#intro .box{max-width:620px}
+#intro h1{font-size:44px;line-height:1.05;margin:0 0 10px}
+#intro ul{color:var(--mute);padding-left:20px}
+#intro .go{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+#intro .go button{flex:1 1 220px;min-height:52px;font-weight:600}
+#bCam{background:var(--acc);color:#fff}
+</style>
+</head>
+<body>
+<video id="vid" playsinline muted autoplay hidden></video>
+<div id="stage"></div>
+<div id="lab"></div>
+<canvas id="ov"></canvas>
+<div id="hud"><div><h1 id="ttl">Laboratório de medição</h1><div id="sub"></div></div><div id="st"></div></div>
+<div id="rail">
+  <button id="bLock" class="air" aria-pressed="true">Destravar</button>
+  <button id="bEq" class="air">Equipamento</button>
+  <button id="bExp" class="air" aria-pressed="false">Explodir</button>
+  <button id="bCut" class="air" aria-pressed="false">Corte</button>
+  <button id="bFen" class="air" aria-pressed="true">Fenômeno</button>
+  <button id="bEvt" class="air">Evento</button>
+  <button id="bTags" class="air" aria-pressed="true">Nomes</button>
+  <button id="bFit" class="air">Centralizar</button>
+  <button id="bBack" class="air">Página inicial</button>
+  <button id="bCamFit" class="air" hidden>Câmera: imagem inteira</button>
+</div>
+<div id="hint"></div>
+<div id="lockB" hidden></div>
+<aside id="side"><div id="tabs"><button id="tCalc" class="air" aria-pressed="true">Cálculo ao vivo</button><button id="tHow" class="air" aria-pressed="false">Princípio</button><button id="tPart" class="air" aria-pressed="false">Peça</button></div><div id="pane" aria-live="polite"></div></aside>
+<div id="intro"><div class="box">
+  <h1>Laboratório de medição</h1>
+  <p>Cinco equipamentos para abrir, explodir e ver funcionando. Cada um traz o princípio de medição, as contas rodando ao vivo com os números que você escolhe e o fenômeno físico acontecendo na cena.</p>
+  <ul>
+    <li><b>Venturi</b>: a pressão cai na garganta e volta; piezômetros mostram a coluna de cada tomada.</li>
+    <li><b>Placa de orifício</b>: vena contracta, recirculação e o coeficiente da ISO 5167-2 calculado por iteração.</li>
+    <li><b>Turbina</b>: rotor girando, pulsos no osciloscópio e Q = f / K.</li>
+    <li><b>Transmissor de pressão diferencial</b>: diafragma, sinal de 4 a 20 mA, faixa NAMUR NE 43 e HART.</li>
+    <li><b>Separador trifásico</b>: gotas decantando pela lei de Stokes, vertedouro, extrator de névoa e golfada.</li>
+  </ul>
+  <div class="go"><button id="bCam">Usar câmera e mãos</button><button id="bMouse">Usar mouse ou toque</button></div>
+  <p class="small">Equipamentos genéricos, sem fabricante. Geometria ilustrativa; as contas seguem as normas citadas em cada ficha, com as simplificações marcadas. Material de treino: não substitui norma, cálculo de projeto nem manual do fabricante.</p>
+</div></div>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {CSS2DRenderer,CSS2DObject} from 'three/addons/renderers/CSS2DRenderer.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+const G=9.80665;
+let W=innerWidth,H=innerHeight;
+/* número em pt-BR */
+function nf(x,d=2){if(!isFinite(x))return '—';return x.toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d})}
+function sig(x,s=4){if(!isFinite(x))return '—';if(x===0)return '0';const a=Math.abs(x);if(a>=1e5||a<1e-3){const e=Math.floor(Math.log10(a));return nf(x/10**e,s-1)+'·10'+sup(e)}const d=Math.max(0,s-1-Math.floor(Math.log10(a)));return nf(x,Math.min(d,6))}
+function sup(n){return String(n).split('').map(c=>'⁻⁰¹²³⁴⁵⁶⁷⁸⁹'['-0123456789'.indexOf(c)]).join('')}
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const lerp=(a,b,t)=>a+(b-a)*t;
+
+/* ===================== cena e materiais realistas ===================== */
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(W,H);
+renderer.localClippingEnabled=true;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+$('stage').appendChild(renderer.domElement);
+const labR=new CSS2DRenderer();labR.setSize(W,H);labR.domElement.style.position='absolute';labR.domElement.style.inset='0';$('lab').appendChild(labR.domElement);
+const scene=new THREE.Scene();
+const pmrem=new THREE.PMREMGenerator(renderer);
+scene.environment=pmrem.fromScene(new RoomEnvironment(renderer),.03).texture;
+scene.environmentIntensity=.9;
+function bgTex(){const c=document.createElement('canvas');c.width=16;c.height=512;const x=c.getContext('2d');const g=x.createLinearGradient(0,0,0,512);g.addColorStop(0,'#2a2027');g.addColorStop(.55,'#141015');g.addColorStop(1,'#08070a');x.fillStyle=g;x.fillRect(0,0,16,512);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t}
+const BG=bgTex();scene.background=BG;
+const camera=new THREE.PerspectiveCamera(35,W/H,.01,400);camera.position.set(2,2,8);
+const key=new THREE.DirectionalLight(0xfff1e0,2.2);key.position.set(4,9,6);key.castShadow=true;key.shadow.mapSize.set(2048,2048);key.shadow.bias=-.0004;key.shadow.normalBias=.03;key.shadow.radius=4;scene.add(key);scene.add(key.target);
+const rim=new THREE.DirectionalLight(0xbcd2ff,1.1);rim.position.set(-6,4,-5);scene.add(rim);
+scene.add(new THREE.HemisphereLight(0xffffff,0x1a1216,.35));
+const floor=new THREE.Mesh(new THREE.CircleGeometry(40,64),new THREE.ShadowMaterial({opacity:.42}));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
+const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.maxPolarAngle=Math.PI*.52;
+const world=new THREE.Group();scene.add(world);
+const cutPlane=new THREE.Plane(V(0,0,-1),0);
+
+/* texturas procedurais: metal escovado/torneado, pintura (casca de laranja), malha de arame, chapa corrugada */
+function canvasTex(w,h,draw,srgb){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;if(srgb)t.colorSpace=THREE.SRGBColorSpace;return t}
+const TX={
+  brush:canvasTex(512,512,(x,w,h)=>{x.fillStyle='#8a8a8a';x.fillRect(0,0,w,h);for(let i=0;i<2600;i++){const y=Math.random()*h,v=100+Math.random()*80|0;x.fillStyle=`rgba(${v},${v},${v},${.12+Math.random()*.25})`;x.fillRect(0,y,w,.6+Math.random()*1.4)}}),
+  peel:canvasTex(256,256,(x,w,h)=>{const d=x.createImageData(w,h);for(let i=0;i<d.data.length;i+=4){const v=118+Math.random()*20;d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=255}x.putImageData(d,0,0);x.filter='blur(1.5px)';x.drawImage(x.canvas,0,0)}),
+  mesh:canvasTex(256,256,(x,w,h)=>{x.fillStyle='#000';x.fillRect(0,0,w,h);x.strokeStyle='#ddd';x.lineWidth=2;for(let i=0;i<w;i+=8){x.beginPath();x.moveTo(i,0);x.lineTo(i+h*.3,h);x.stroke();x.beginPath();x.moveTo(0,i);x.lineTo(w,i+4);x.stroke()}}),
+  chevron:canvasTex(256,256,(x,w,h)=>{x.fillStyle='#000';x.fillRect(0,0,w,h);x.strokeStyle='#fff';x.lineWidth=5;for(let i=-h;i<w+h;i+=22){x.beginPath();x.moveTo(i,0);x.lineTo(i+60,h/2);x.lineTo(i,h);x.stroke()}}),
+  thread:canvasTex(64,256,(x,w,h)=>{for(let y=0;y<h;y+=8){const g=x.createLinearGradient(0,y,0,y+8);g.addColorStop(0,'#333');g.addColorStop(.5,'#eee');g.addColorStop(1,'#333');x.fillStyle=g;x.fillRect(0,y,w,8)}})
+};
+const clipMats=new Set();   // materiais que o corte abre
+function steel(o={}){return new THREE.MeshPhysicalMaterial(Object.assign({color:0xc9ced3,metalness:1,roughness:.3,roughnessMap:TX.brush,bumpMap:TX.brush,bumpScale:.4,side:THREE.DoubleSide,envMapIntensity:1.1},o))}
+function paint(color,o={}){return new THREE.MeshPhysicalMaterial(Object.assign({color,metalness:.05,roughness:.48,clearcoat:.7,clearcoatRoughness:.22,bumpMap:TX.peel,bumpScale:.6,side:THREE.DoubleSide},o))}
+function plain(color,o={}){return new THREE.MeshStandardMaterial(Object.assign({color,metalness:0,roughness:.6,side:THREE.DoubleSide},o))}
+function glass(o={}){return new THREE.MeshPhysicalMaterial(Object.assign({color:0xe8f4ff,metalness:0,roughness:.03,transparent:true,opacity:.16,ior:1.5,specularIntensity:1,clearcoat:1,clearcoatRoughness:.02,side:THREE.DoubleSide,envMapIntensity:1.6,depthWrite:false},o))}
+function clip(m){clipMats.add(m);return m}
+function applyClip(){const on=S.cut;clipMats.forEach(m=>{m.clippingPlanes=on?[cutPlane]:null;m.clipShadows=true;m.needsUpdate=true})}
+function liveTex(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return{c,x:c.getContext('2d'),t}}
+/* mostrador LCD com texto ao vivo */
+function lcd(lines,L,bg='#9fb894',fg='#16261b'){const{x,c}=L;x.fillStyle=bg;x.fillRect(0,0,c.width,c.height);const g=x.createLinearGradient(0,0,0,c.height);g.addColorStop(0,'rgba(255,255,255,.18)');g.addColorStop(1,'rgba(0,0,0,.12)');x.fillStyle=g;x.fillRect(0,0,c.width,c.height);x.fillStyle=fg;x.textAlign='center';lines.forEach(([t,s,y])=>{x.font='700 '+s+'px "JetBrains Mono",monospace';x.fillText(t,c.width/2,y)});L.t.needsUpdate=true}
+function plateTex(lines,bg='#d8d4c8',fg='#1b1b1b',w=512,h=256){return canvasTex(w,h,(x)=>{x.fillStyle=bg;x.fillRect(0,0,w,h);x.strokeStyle='#666';x.lineWidth=6;x.strokeRect(6,6,w-12,h-12);x.fillStyle=fg;x.textAlign='center';lines.forEach(([t,s,y])=>{x.font='800 '+s+'px Sora,Arial';x.fillText(t,w/2,y)})},true)}
+
+/* ===================== geometria ===================== */
+/* sólido de revolução em torno do eixo X a partir de [[x,r],...] */
+function latheX(pr,seg=72){const g=new THREE.LatheGeometry(pr.map(([x,r])=>new THREE.Vector2(Math.max(r,1e-4),x)),seg);g.rotateZ(-Math.PI/2);return g}
+function cylX(r,len,seg=64,open=true){const g=new THREE.CylinderGeometry(r,r,len,seg,1,open);g.rotateZ(-Math.PI/2);return g}
+function ringX(r0,r1,seg=64){const g=new THREE.RingGeometry(r0,r1,seg);g.rotateY(Math.PI/2);return g}
+function torusX(R,r){const g=new THREE.TorusGeometry(R,r,16,64);g.rotateY(Math.PI/2);return g}
+let parts=[],pick=[],tags=[],anim=[];
+function part(id,parent,ex){const g=new THREE.Group();g.userData={part:id,ex:ex||V(0,0,0),home:V(0,0,0),mats:[]};(parent||root).add(g);parts.push(g);return g}
+function mesh(g,geo,mat,pos,rot,noPick){const m=new THREE.Mesh(geo,mat);if(pos)m.position.copy(pos);if(rot)m.rotation.set(rot[0]||0,rot[1]||0,rot[2]||0);m.castShadow=true;m.receiveShadow=true;g.add(m);if(g.userData.mats&&!g.userData.mats.includes(mat))g.userData.mats.push(mat);if(!noPick)pick.push(m);return m}
+function tag(g,text,pos){const d=document.createElement('div');d.className='tag';d.textContent=text;const o=new CSS2DObject(d);o.position.copy(pos);g.add(o);tags.push({o,d,id:g.userData.part});return o}
+let gauges=[];function gaugeTag(g,pos){const d=document.createElement('div');d.className='gauge';const o=new CSS2DObject(d);o.position.copy(pos);g.add(o);gauges.push(d);return d}
+/* tubo seguindo pontos */
+function tubeAlong(g,pts,r,mat,seg=48){const c=new THREE.CatmullRomCurve3(pts,false,'catmullrom',.1);return mesh(g,new THREE.TubeGeometry(c,seg,r,12,false),mat)}
+/* flange com face ressaltada, furo e prisioneiros com porcas */
+function flangeX(g,x,ri,ro,th,n,br,mat,bm,dir=1){
+  mesh(g,cylX(ro,th),mat,V(x,0,0));
+  mesh(g,cylX(ri,th),mat,V(x,0,0));
+  mesh(g,ringX(ri,ro),mat,V(x-th/2,0,0));mesh(g,ringX(ri,ro),mat,V(x+th/2,0,0));
+  // pescoço soldado (weld-neck)
+  mesh(g,latheX([[x+dir*th/2,ri+.12*(ro-ri)+.06],[x+dir*(th/2+th*1.2),ri+.06]]),mat);
+  const nut=new THREE.CylinderGeometry(.075*(ro/0.95),.075*(ro/0.95),.07,6);nut.rotateZ(-Math.PI/2);
+  for(let i=0;i<n;i++){const a=(i+.5)/n*Math.PI*2,y=br*Math.cos(a),z=br*Math.sin(a);
+    mesh(g,nut,bm,V(x-th/2-.04,y,z),[a,0,0]);mesh(g,nut,bm,V(x+th/2+.04,y,z),[a,0,0])}
+}
+function studs(g,x0,x1,n,br,r,bm){const geo=cylX(r,Math.abs(x1-x0)+.2,10,false);for(let i=0;i<n;i++){const a=(i+.5)/n*Math.PI*2;mesh(g,geo,bm,V((x0+x1)/2,br*Math.cos(a),br*Math.sin(a)))}}
+
+/* ===================== estado ===================== */
+const S={eq:0,exp:0,expT:0,cut:false,fen:true,tags:true,tab:'calc',sel:null,hover:null,input:null,locked:true,mirror:true};
+const CFG_DEF={tSel:800,tBtn:900,tGest:700,tStart:250,autoLock:5,kRot:1,kZoom:1,kMove:1,smooth:1.4,magnet:28,pOn:.33,pOff:.55,selLocked:true,startLocked:true,
+  gmap:{joinha:'lock',paz:'exp',tres:'cut',chifre:'fen',aberta:'fit',punho:'none'}};
+let cfg=JSON.parse(JSON.stringify(CFG_DEF));
+try{const sv=JSON.parse(localStorage.getItem('labmedicao.v1'));if(sv){for(const k of ['tSel','tBtn','tGest','tStart','autoLock','kRot','kZoom','kMove','smooth','magnet','pOn','pOff','selLocked','startLocked'])if(k in sv)cfg[k]=sv[k]}}catch(e){}
+let root=null,cur=null;
+const EQS=[];
+function setSt(t){$('st').textContent=t}
+
+/* ===================== partículas, cores e gráficos ===================== */
+function dots(g,N,r,opts={}){const geo=new THREE.SphereGeometry(r,10,8);const mat=new THREE.MeshStandardMaterial(Object.assign({color:0xffffff,roughness:.25,metalness:0,emissive:0x0d1a2a},opts));const im=new THREE.InstancedMesh(geo,mat,N);im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);im.castShadow=false;im.frustumCulled=false;const c=new THREE.Color(1,1,1);for(let i=0;i<N;i++)im.setColorAt(i,c);g.add(im);return im}
+const _m=new THREE.Matrix4(),_q=new THREE.Quaternion(),_s=new THREE.Vector3(),_p=new THREE.Vector3(),_c=new THREE.Color();
+function setDot(im,i,x,y,z,sc,col){_p.set(x,y,z);_s.setScalar(sc);_m.compose(_p,_q,_s);im.setMatrixAt(i,_m);if(col!==undefined){_c.set(col);im.setColorAt(i,_c)}}
+function setDotC(im,i,x,y,z,sc,r,g,b){_p.set(x,y,z);_s.setScalar(sc);_m.compose(_p,_q,_s);im.setMatrixAt(i,_m);_c.setRGB(r,g,b);im.setColorAt(i,_c)}
+function flushDots(im){im.instanceMatrix.needsUpdate=true;if(im.instanceColor)im.instanceColor.needsUpdate=true}
+/* velocidade: azul lento → ciano → branco rápido */
+function vcol(t){t=clamp(t,0,1);return t<.5?[.12+.0*t,.35+1.0*t,1]:[.12+1.76*(t-.5),.85+.3*(t-.5),1]}
+/* pressão: alta = azul, média = amarelo, baixa = laranja-vermelho */
+function pcol(t){t=clamp(t,0,1);const a=[1,.32,.18],b=[1,.82,.32],c=[.16,.45,.95];return t<.5?a.map((v,i)=>lerp(v,b[i],t*2)):b.map((v,i)=>lerp(v,c[i],(t-.5)*2))}
+const gfx={c:null,x:null};
+function gbox(){const c=$('graph');if(!c)return null;const r=c.getBoundingClientRect();const d=Math.min(devicePixelRatio||1,2);if(c.width!==Math.round(r.width*d)||c.height!==Math.round(r.height*d)){c.width=Math.round(r.width*d);c.height=Math.round(r.height*d)}const x=c.getContext('2d');x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,r.width,r.height);return{x,w:r.width,h:r.height}}
+function axes(x,b,xl,yl,xr,yr,ticks=true){x.strokeStyle='#4a2f3c';x.lineWidth=1;x.strokeRect(b.l,b.t,b.w,b.h);x.font='11px Sora,sans-serif';x.fillStyle='#b9a9b2';x.textAlign='center';x.fillText(xl,b.l+b.w/2,b.t+b.h+26);x.save();x.translate(12,b.t+b.h/2);x.rotate(-Math.PI/2);x.fillText(yl,0,0);x.restore();
+  if(ticks){x.textAlign='right';for(let i=0;i<=4;i++){const v=lerp(yr[0],yr[1],i/4),y=b.t+b.h-(i/4)*b.h;x.fillText(sig(v,3),b.l-4,y+4);x.strokeStyle='rgba(74,47,60,.5)';x.beginPath();x.moveTo(b.l,y);x.lineTo(b.l+b.w,y);x.stroke()}
+    x.textAlign='center';for(let i=0;i<=4;i++){const v=lerp(xr[0],xr[1],i/4);x.fillText(sig(v,3),b.l+(i/4)*b.w,b.t+b.h+13)}}}
+const X2=(b,xr,v)=>b.l+(v-xr[0])/(xr[1]-xr[0])*b.w,Y2=(b,yr,v)=>b.t+b.h-(v-yr[0])/(yr[1]-yr[0])*b.h;
+function line(x,b,xr,yr,f,n,col,w=2,dash){x.strokeStyle=col;x.lineWidth=w;x.setLineDash(dash||[]);x.beginPath();for(let i=0;i<=n;i++){const xv=lerp(xr[0],xr[1],i/n),yv=f(xv);const px=X2(b,xr,xv),py=Y2(b,yr,clamp(yv,yr[0]-(yr[1]-yr[0]),yr[1]+(yr[1]-yr[0])));i?x.lineTo(px,py):x.moveTo(px,py)}x.stroke();x.setLineDash([])}
+function label(x,t,px,py,col='#f6f0f3',al='left'){x.font='600 11.5px Sora,sans-serif';x.textAlign=al;x.lineWidth=3;x.strokeStyle='#120a0f';x.strokeText(t,px,py);x.fillStyle=col;x.fillText(t,px,py)}
+/* transmissor de ΔP compacto (montado sobre manifold), com LCD ao vivo */
+function miniDP(g,pos,s,M){
+  const t=new THREE.Group();t.position.copy(pos);t.scale.setScalar(s);g.add(t);
+  const gh=g;const add=(geo,mat,p,r)=>{const m=mesh(gh,geo,mat,undefined,undefined);gh.remove(m);t.add(m);if(p)m.position.copy(p);if(r)m.rotation.set(r[0]||0,r[1]||0,r[2]||0);return m};
+  const hous=new THREE.CylinderGeometry(.5,.5,1,48);hous.rotateX(Math.PI/2);
+  add(hous,M.blue,V(0,1.25,0));
+  const cov=new THREE.CylinderGeometry(.52,.52,.16,48);cov.rotateX(Math.PI/2);
+  add(cov,M.alu,V(0,1.25,.56));add(cov,M.alu,V(0,1.25,-.56));
+  const L=liveTex(256,160);const scr=add(new THREE.CircleGeometry(.36,48),new THREE.MeshBasicMaterial({map:L.t,toneMapped:false}),V(0,1.25,.645));
+  add(new THREE.CircleGeometry(.4,48),glass({thickness:.01}),V(0,1.25,.66));
+  const ent=new THREE.CylinderGeometry(.11,.11,.22,24);ent.rotateZ(Math.PI/2);add(ent,M.alu,V(.58,1.25,0));add(ent,M.alu,V(-.58,1.25,0));
+  add(new THREE.CylinderGeometry(.16,.2,.42,32),M.steel,V(0,.6,0));
+  add(new THREE.CylinderGeometry(.36,.36,.34,48),M.steel,V(0,.3,0));
+  add(new THREE.BoxGeometry(1.05,.24,.7),M.steel,V(0,0,0));
+  add(new THREE.BoxGeometry(1.25,.3,.5),M.steel,V(0,-.28,0));
+  const vh=new THREE.CylinderGeometry(.06,.06,.3,12);vh.rotateX(Math.PI/2);[-.42,0,.42].forEach(x=>add(vh,M.bolt,V(x,-.28,.4)));
+  return{grp:t,L};
+}
+
+/* ===================== materiais por montagem ===================== */
+function mats(){return{
+  steel:steel(),steelC:clip(steel()),steelP:steel({roughness:.14,bumpScale:.08}),
+  pipe:clip(paint(0x59626b)),pipeIn:clip(steel({color:0x8d8f90,roughness:.55})),
+  blue:paint(0x2f6fa3),alu:steel({color:0xb4b8bc,roughness:.42,bumpScale:.2}),
+  bolt:steel({color:0x4e5256,roughness:.42,bumpScale:.12}),boltC:clip(steel({color:0x4e5256,roughness:.42,bumpScale:.12})),boltY:steel({color:0xb59a45,roughness:.38,bumpScale:.12}),
+  rubber:plain(0x1d1c1e,{roughness:.92}),copper:steel({color:0xd08a4c,roughness:.32,bumpScale:.1}),
+  red:paint(0xb3261e),yellow:paint(0xf2b705),green:paint(0x2e7d4f),grey:paint(0x8a9096)}}
+const PATM=101.325,PV=3.17; // kPa: atmosfera padrão; pressão de vapor da água a 25 °C
+
+/* ===================== VENTURI (ISO 5167-4) ===================== */
+const REF_VEN='ISO 5167-1:2022 e ISO 5167-4:2022 (tubo de Venturi clássico). Equipamento genérico, sem fabricante.';
+EQS.push({
+  id:'VEN',name:'Venturi',sub:'Tubo de Venturi clássico · ISO 5167-4',
+  P:{D:150,beta:.6,dp:30,rho:998,mu:1,P1:300,C:.995},
+  ctl:[['D','Diâmetro interno D (mm)',50,500,5,v=>nf(v,0)],['beta','β = d / D',.3,.75,.01,v=>nf(v,2)],['dp','Δp medido (kPa)',.5,150,.5,v=>nf(v,1)],['rho','Densidade ρ (kg/m³)',600,1200,1,v=>nf(v,0)],['mu','Viscosidade μ (cP)',.3,50,.1,v=>nf(v,1)],['P1','Pressão na entrada p₁ (kPa man.)',20,2000,10,v=>nf(v,0)]],
+  rebuild:['beta'],
+  presets:[['Água em 6"',{D:150,beta:.6,dp:30,rho:998,mu:1,P1:300}],['Óleo leve',{D:200,beta:.65,dp:45,rho:850,mu:8,P1:900}],['Provocar cavitação',{D:150,beta:.5,dp:140,rho:998,mu:1,P1:40}]],
+  how:{t:'O escoamento acelera na garganta porque a mesma vazão passa por uma área menor (continuidade). Pela equação de Bernoulli, o ganho de velocidade sai da pressão: a pressão cai na garganta. A diferença entre a entrada e a garganta (Δp) é medida por um transmissor e dá a vazão. O cone divergente devolve a maior parte da pressão; o que não volta é a perda permanente.',
+    fx:'A₁·v₁ = A₂·v₂              (continuidade)\np₁ + ½ρv₁² = p₂ + ½ρv₂²     (Bernoulli, sem perdas)\nqm = C · E · ε · (π/4)·d² · √(2·Δp·ρ)\nE = 1 / √(1 − β⁴)     β = d / D',
+    kv:[['C (usinado)','0,995, incerteza 1%'],['Faixa do usinado','D 50 a 250 mm · β 0,4 a 0,75 · ReD 2·10⁵ a 1·10⁶'],['Convergente','21° ± 1° (ângulo total)'],['Divergente','7° a 15° (ângulo total)'],['Perda permanente','5% a 20% do Δp'],['ε','1 para líquido; para gás vem da ISO 5167-4']],ref:REF_VEN},
+  info:{
+    ven_corpo:{n:'Corpo do Venturi',t:'Cilindro de entrada, cone convergente, garganta cilíndrica e cone divergente, usinados numa peça. O acabamento interno e a forma do convergente definem o coeficiente C.',kv:[['Entrada','Comprimento ≥ D'],['Convergente','21° ± 1°'],['Garganta','Comprimento = d'],['Divergente','7° a 15°']],ref:REF_VEN},
+    ven_anel:{n:'Anéis piezométricos',t:'Câmaras anulares que ligam várias tomadas na parede e entregam a média da pressão da seção. Assim, uma assimetria do perfil pesa menos.',kv:[['Tomada de entrada','0,5 D antes do início do convergente'],['Tomada da garganta','No meio da garganta']],ref:REF_VEN},
+    ven_tom:{n:'Tomadas e válvulas',t:'Bicos de saída das câmaras com válvula de bloqueio. As linhas de impulso levam a pressão ao transmissor.',kv:[['Líquido','Linhas descendo do processo para o transmissor, sem bolsas de gás'],['Gás','Linhas subindo, sem bolsas de líquido']],ref:REF_VEN},
+    ven_imp:{n:'Linhas de impulso',t:'Tubos finos que levam as duas pressões ao transmissor. Vazamento, bolha ou entupimento num lado distorce o Δp.',kv:[],ref:REF_VEN},
+    dp:{n:'Transmissor de ΔP com manifold',t:'Mede p₁ − p₂ e envia 4 a 20 mA (com HART) ao computador de vazão. O manifold de 3 válvulas isola e equaliza para o ajuste de zero.',kv:[['Zero','Com equalização aberta e linhas cheias']],ref:'IEC 61298 e manual do fabricante. Genérico.'},
+    flange:{n:'Flanges',t:'Ligam o Venturi à tubulação. O diâmetro interno da tubulação junto da entrada deve ser igual ao do medidor.',kv:[],ref:REF_VEN},
+    tub:{n:'Tubulação',t:'Trechos retos antes e depois. O comprimento mínimo a montante depende de β e do acessório anterior (tabelas da ISO 5167-4).',kv:[],ref:REF_VEN},
+    piezo:{n:'Piezômetros (didático)',t:'Colunas de líquido que mostram a pressão em cada ponto: alta na entrada, baixa na garganta, quase toda recuperada na saída. Não fazem parte do medidor real; estão aqui só para ver o fenômeno.',kv:[],ref:'Ilustração didática.'}},
+  calc(P){
+    const D=P.D/1000,b=P.beta,d=b*D,A1=Math.PI*D*D/4,A2=Math.PI*d*d/4,E=1/Math.sqrt(1-b**4),dp=P.dp*1000,rho=P.rho,mu=P.mu/1000;
+    const qm=P.C*E*A2*Math.sqrt(2*dp*rho),Q=qm/rho,v1=Q/A1,v2=Q/A2,Re=rho*v1*D/mu,v2i=Math.sqrt(2*dp/(rho*(1-b**4)));
+    const p2a=P.P1+PATM-P.dp,loss=.1*P.dp;
+    const R={Q,qm,v1,v2,Re,E,p2a,loss,cav:p2a<PV};
+    R.steps=[
+      ['Razão de diâmetros','β = d / D = '+nf(d*1000,1)+' / '+nf(P.D,0),nf(b,3)],
+      ['Área da garganta','A₂ = π·d²/4',sig(A2,4)+' m²'],
+      ['Fator de velocidade de aproximação','E = 1/√(1 − β⁴) = 1/√(1 − '+nf(b**4,4)+')',nf(E,4)],
+      ['Velocidade ideal na garganta (Bernoulli)','v₂ = √(2·Δp / (ρ·(1−β⁴)))',nf(v2i,2)+' m/s'],
+      ['Vazão mássica','qm = C·E·ε·A₂·√(2·Δp·ρ) = '+nf(P.C,3)+' · '+nf(E,4)+' · 1 · '+sig(A2,4)+' · √(2·'+nf(dp,0)+'·'+nf(rho,0)+')',nf(qm,3)+' kg/s'],
+      ['Vazão volumétrica','Q = qm / ρ × 3600',nf(Q*3600,2)+' m³/h',1],
+      ['Velocidade na entrada','v₁ = Q / A₁',nf(v1,2)+' m/s'],
+      ['Velocidade na garganta','v₂ = Q / A₂ = v₁ / β²',nf(v2,2)+' m/s'],
+      ['Número de Reynolds','ReD = ρ·v₁·D / μ',sig(Re,3)],
+      ['Pressão absoluta na garganta','p₂ = p₁ + p_atm − Δp',nf(p2a,1)+' kPa abs'],
+      ['Perda permanente (10%, ilustrativo)','Δω ≈ 0,10 · Δp  (norma: 5% a 20%)',nf(loss,2)+' kPa']];
+    R.flags=[[P.D>=50&&P.D<=250,'D entre 50 e 250 mm (Venturi usinado)'],[b>=.4&&b<=.75,'β entre 0,4 e 0,75'],[Re>=2e5&&Re<=1e6,'ReD entre 2·10⁵ e 1·10⁶ (faixa do C = 0,995)'],[!R.cav,R.cav?'Cavitação: p₂ abaixo da pressão de vapor ('+nf(PV,2)+' kPa, água a 25 °C)':'Sem cavitação na garganta']];
+    R.notes=['ε = 1 porque o fluido é líquido. Para gás, ε vem da equação de expansibilidade da ISO 5167-4.','Fora da faixa do Re, o C real pode diferir de 0,995: a norma não garante a incerteza de 1%.'];
+    return R},
+  build(P,M){
+    const R=.5,r=P.beta/2,x1=1,xa=x1+(R-r)/Math.tan(10.5*Math.PI/180),xb=xa+2*r,xc=xb+(R-r)/Math.tan(7.5*Math.PI/180);
+    const bore=x=>x<x1?R:x<xa?lerp(R,r,(x-x1)/(xa-x1)):x<xb?r:x<xc?lerp(r,R,(x-xb)/(xc-xb)):R;
+    const prof=[],out=[];for(let i=0;i<=160;i++){const x=xc*i/160;prof.push([x,bore(x)]);out.push([x,Math.max(bore(x)+.07,x<.25||x>xc-.25?.6:0)])}
+    let g=part('ven_corpo');mesh(g,latheX(prof,96),M.steelC);mesh(g,latheX(out,96),M.steelC);
+    g=part('flange',null,V(0,0,0));flangeX(g,-.08,R,.95,.16,8,.77,M.steelC,M.boltC,1);flangeX(g,xc+.08,R,.95,.16,8,.77,M.steelC,M.boltC,-1);
+    g=part('tub',null,V(0,-.2,0));
+    mesh(g,cylX(.58,2.2,64),M.pipe,V(-1.4,0,0));mesh(g,cylX(R,2.2,64),M.pipeIn,V(-1.4,0,0));mesh(g,ringX(R,.58),M.pipe,V(-2.5,0,0));
+    flangeX(g,-.25,R,.95,.16,8,.77,M.pipe,M.boltC,-1);
+    mesh(g,cylX(.58,2.2,64),M.pipe,V(xc+1.4,0,0));mesh(g,cylX(R,2.2,64),M.pipeIn,V(xc+1.4,0,0));mesh(g,ringX(R,.58),M.pipe,V(xc+2.5,0,0));
+    flangeX(g,xc+.25,R,.95,.16,8,.77,M.pipe,M.boltC,1);
+    const xt1=.5,xt2=(xa+xb)/2;
+    g=part('ven_anel',null,V(0,0,.6));mesh(g,torusX(R+.12,.07),M.steelC,V(xt1,0,0));mesh(g,torusX(r+.12,.07),M.steelC,V(xt2,0,0));
+    g=part('ven_tom',null,V(0,.35,-.35));
+    const nip=new THREE.CylinderGeometry(.045,.045,.3,16);
+    const tp=[];[[xt1,R],[xt2,r]].forEach(([x,rr])=>{const a=Math.PI/4,y=(rr+.18)*Math.cos(a),z=-(rr+.18)*Math.sin(a);const m=mesh(g,nip,M.steel,V(x,y+.08,z-.08),[a,0,0]);mesh(g,new THREE.BoxGeometry(.16,.12,.12),M.steel,V(x,y+.22,z-.22));tp.push(V(x,y+.28,z-.28))});
+    const tx=V((xt1+xt2)/2,1.95,-.95);
+    g=part('dp',null,V(0,1.2,-.6));const T=miniDP(g,tx,.42,M);
+    g=part('ven_imp',null,V(0,.6,-.4));tubeAlong(g,[tp[0],V(tp[0].x,tp[0].y+.4,tp[0].z-.3),V(tx.x-.18,tx.y-.55,tx.z),V(tx.x-.18,tx.y-.18,tx.z)],.025,M.steel);tubeAlong(g,[tp[1],V(tp[1].x,tp[1].y+.4,tp[1].z-.3),V(tx.x+.18,tx.y-.55,tx.z),V(tx.x+.18,tx.y-.18,tx.z)],.025,M.steel);
+    /* piezômetros didáticos */
+    const pz=part('piezo',null,V(0,.6,0));const gl=glass();const liq=new THREE.MeshPhysicalMaterial({color:0x2a7fe0,roughness:.1,transmission:0,transparent:true,opacity:.85,clearcoat:1});
+    const xo=xc-.35,cols=[];[[xt1,R],[xt2,r],[xo,bore(xo)]].forEach(([x,rr])=>{mesh(pz,new THREE.CylinderGeometry(.055,.055,2.4-rr,20,1,true),gl,V(x,rr+(2.4-rr)/2,0),null,true);const c=mesh(pz,new THREE.CylinderGeometry(.044,.044,1,16),liq,V(x,rr,0),null,true);cols.push({c,base:rr,x})});
+    const gt=[gaugeTag(pz,V(xt1,2.55,0)),gaugeTag(pz,V(xt2,2.55,0)),gaugeTag(pz,V(xo,2.55,0))];
+    /* pele de pressão (vista no corte) */
+    const skinG=latheX(prof.map(([x,rr])=>[x,rr*.985]),96);const ncol=skinG.attributes.position.count;skinG.setAttribute('color',new THREE.BufferAttribute(new Float32Array(ncol*3),3));
+    const skin=new THREE.Mesh(skinG,clip(new THREE.MeshStandardMaterial({vertexColors:true,roughness:.5,side:THREE.DoubleSide,emissive:0x111111})));root.add(skin);
+    /* partículas */
+    const N=900,im=dots(root,N,.018),px=new Float32Array(N),ps=new Float32Array(N),pt=new Float32Array(N),xs=-2.45,xe=xc+2.45;
+    for(let i=0;i<N;i++){px[i]=lerp(xs,xe,Math.random());ps[i]=Math.sqrt(Math.random())*.97;pt[i]=Math.random()*6.283}
+    const NB=260,bub=dots(root,NB,.045,{color:0xffffff,emissive:0x666666,roughness:.1}),bx=new Float32Array(NB).fill(-99),bs=new Float32Array(NB),bt=new Float32Array(NB);
+    
+    return{bore,xc,xa,xb,x1,xt1,xt2,xo,skin,skinG,cols,gt,im,px,ps,pt,N,xs,xe,T,bub,bx,bs,bt,NB,
+      pAt(x,R_){const dp=R_.dpv,b4=P.beta**4,a=(r/bore(x))**2;if(x<x1)return 0;if(x<=xb)return -dp*(a*a-b4)/(1-b4);if(x<=xc)return -dp+(1-.1)*dp*(1-a*a)/(1-b4);return -.1*dp}};
+  },
+  update(dt,t,P,R,c){
+    R.dpv=P.dp;const U=clamp(R.v1*.35,.1,1.4),rr=P.beta/2,vmax=1/(P.beta**2);
+    for(let i=0;i<c.N;i++){const b=c.bore(c.px[i]),u=U*(.25/(b*b))*(1.14-.6*c.ps[i]**6);c.px[i]+=u*dt;if(c.px[i]>c.xe){c.px[i]=c.xs;c.ps[i]=Math.sqrt(Math.random())*.97}
+      const bb=c.bore(c.px[i]),rad=c.ps[i]*bb*.96,k=vcol((u/U-.6)/(vmax-.6+1e-6));
+      setDotC(c.im,i,c.px[i],rad*Math.cos(c.pt[i]),rad*Math.sin(c.pt[i]),S.fen?1:0,...k)}
+    flushDots(c.im);
+    /* cavitação: bolhas nascem na garganta e colapsam no divergente */
+    for(let i=0;i<c.NB;i++){if(c.bx[i]<-50){if(R.cav&&S.fen&&Math.random()<dt*14){c.bx[i]=c.xa+Math.random()*(c.xb-c.xa);c.bs[i]=Math.random()*.9;c.bt[i]=Math.random()*6.283}else{setDot(c.bub,i,0,-99,0,0);continue}}
+      c.bx[i]+=U*(.25/(rr*rr))*.6*dt*(c.bx[i]>c.xb?.5:1);const life=c.bx[i]<c.xb?1:Math.max(0,1-(c.bx[i]-c.xb)/(.5*(c.xc-c.xb)));if(life<=0||!R.cav){c.bx[i]=-99;setDot(c.bub,i,0,-99,0,0);continue}
+      const rad=c.bs[i]*c.bore(c.bx[i])*.9;setDot(c.bub,i,c.bx[i],rad*Math.cos(c.bt[i]),rad*Math.sin(c.bt[i]),life*(.6+.5*Math.sin(t*40+i)))}
+    flushDots(c.bub);
+    /* piezômetros */
+    const sc=1.5*clamp(P.dp/60,.2,1),top=2.25,drop=[0,1,.1];
+    c.cols.forEach((o,k)=>{const hh=Math.max(.03,(top-o.base)-sc*drop[k]);o.c.scale.y=hh;o.c.position.y=o.base+hh/2;o.c.visible=S.fen});
+    if(!c._g||t-c._g>.25){c._g=t;const pv=[P.P1,P.P1-P.dp,P.P1-.1*P.dp];c.gt.forEach((d,k)=>{d.textContent=['p₁ ','p₂ ','p₃ '][k]+nf(pv[k],1)+' kPa';d.className='gauge'+(k===1?(R.cav?' al':' lo'):'')});
+      lcd([['ΔP',22,40],[nf(P.dp,2)+' kPa',38,88],[nf(R.Q*3600,1)+' m³/h',26,135]],c.T.L);
+      const col=c.skinG.attributes.color,np=161;for(let j=0;j<np;j++){const x=c.xc*j/160,pr=c.pAt(x,R),k=pcol(1+pr/P.dp);for(let s=0;s<=96;s++){const i=s*np+j;col.setXYZ(i,k[0],k[1],k[2])}}col.needsUpdate=true}
+    c.skin.visible=S.cut;
+  },
+  graph(g,P,R,c){const{x,w,h}=g,b={l:52,t:12,w:w-64,h:h-52},xr=[-1.5,c.xc+1.5],yr=[P.P1-1.15*P.dp,P.P1+.1*P.dp];
+    axes(x,b,'posição ao longo do medidor (em diâmetros D)','p (kPa man.)',xr,yr);
+    x.fillStyle='rgba(126,224,195,.08)';x.fillRect(X2(b,xr,c.xa),b.t,X2(b,xr,c.xb)-X2(b,xr,c.xa),b.h);
+    line(x,b,xr,yr,xx=>P.P1+c.pAt(xx,R),220,'#7ee0c3',2.5);
+    [[c.xt1,'tomada 1'],[c.xt2,'tomada 2']].forEach(([xx,t])=>{const px=X2(b,xr,xx);x.strokeStyle='#ffe066';x.setLineDash([3,3]);x.beginPath();x.moveTo(px,b.t);x.lineTo(px,b.t+b.h);x.stroke();x.setLineDash([]);label(x,t,px+3,b.t+b.h-6,'#ffe066')});
+    label(x,'Δp = '+nf(P.dp,1)+' kPa',X2(b,xr,c.xb)+8,Y2(b,yr,P.P1-.55*P.dp),'#ffb070');
+    label(x,'perda permanente ≈ '+nf(R.loss,1)+' kPa',b.l+b.w-4,Y2(b,yr,P.P1-.1*P.dp)-6,'#b9a9b2','right');
+    if(R.cav)label(x,'CAVITAÇÃO NA GARGANTA',b.l+b.w/2,b.t+b.h-8,'#ff5a5f','center')},
+  evt:{label:'Cavitação',run(P){Object.assign(P,{beta:.5,dp:140,P1:40});return 'Pressão de entrada baixa e Δp alto: a garganta passa abaixo da pressão de vapor e surgem bolhas.'}}
+});
+
+/* ===================== PLACA DE ORIFÍCIO (ISO 5167-2) ===================== */
+const REF_OR='ISO 5167-1:2022 e ISO 5167-2:2022 (placa de orifício, tomadas de flange). Equipamento genérico, sem fabricante.';
+function Crhg(b,Re,Dmm){const L1=25.4/Dmm,M2=2*L1/(1-b),A=(19000*b/Re)**.8;let C=.5961+.0261*b*b-.216*b**8+.000521*(1e6*b/Re)**.7+(.0188+.0063*A)*b**3.5*(1e6/Re)**.3+(.043+.080*Math.exp(-10*L1)-.123*Math.exp(-7*L1))*(1-.11*A)*b**4/(1-b**4)-.031*(M2-.8*M2**1.1)*b**1.3;if(Dmm<71.12)C+=.011*(.75-b)*(2.8-Dmm/25.4);return C}
+EQS.push({
+  id:'ORI',name:'Placa de orifício',sub:'Tomadas de flange · ISO 5167-2',
+  P:{D:150,beta:.5,dp:20,rho:1000,mu:1,P1:400,fix:0,worn:0},
+  ctl:[['D','Diâmetro interno D (mm)',50,1000,5,v=>nf(v,0)],['beta','β = d / D',.1,.75,.01,v=>nf(v,2)],['dp','Δp medido (kPa)',.2,100,.1,v=>nf(v,1)],['rho','Densidade ρ (kg/m³)',600,1200,1,v=>nf(v,0)],['mu','Viscosidade μ (cP)',.3,100,.1,v=>nf(v,1)],['P1','Pressão a montante (kPa man.)',50,5000,10,v=>nf(v,0)]],
+  rebuild:['beta','worn'],
+  presets:[['Exemplo: Cd fixo 0,62',{D:150,beta:.5,dp:20,rho:1000,mu:1,fix:1}],['C pela ISO 5167-2',{fix:0}],['Gás? (fora daqui)',null]],
+  how:{t:'A placa obriga o escoamento a passar por um furo menor. O jato continua se estreitando logo depois da placa (vena contracta), onde a velocidade é máxima e a pressão é mínima. Depois o jato se abre de novo, com redemoinhos junto da parede, e boa parte da pressão não volta. O Δp entre as tomadas, a densidade e o coeficiente de descarga C dão a vazão.',
+    fx:'qm = C / √(1 − β⁴) · ε · (π/4)·d² · √(2·Δp·ρ)\nC = f(β, ReD, D, tomadas)   ← equação de Reader-Harris/Gallagher\nReD = 4·qm / (π·μ·D)   → C e qm se resolvem por iteração',
+    kv:[['β','0,1 a 0,75'],['D','50 a 1000 mm'],['d','≥ 12,5 mm'],['ReD (tomadas de flange)','≥ 5000 e ≥ 16 000·β²'],['Incerteza de C','0,5% (β ≤ 0,6) a (1,667β − 0,5)% (β > 0,6), para ReD ≥ 10 000'],['Perda permanente','Δω = (√(1−β⁴(1−C²)) − Cβ²)/(√(1−β⁴(1−C²)) + Cβ²) · Δp']],ref:REF_OR},
+  info:{
+    or_placa:{n:'Placa de orifício',t:'Disco fino de aço inox com furo concêntrico de aresta viva no lado de montante. A aresta precisa estar sem rebarba e sem arredondamento: aresta gasta aumenta o C real e o medidor passa a ler menos.',kv:[['Espessura','Conforme ISO 5167-2 (E ≤ 0,05 D)'],['Chanfro','No lado de jusante, quando a placa é mais grossa que e'],['Inspeção','Planicidade, aresta e diâmetro do furo']],ref:REF_OR},
+    or_cabo:{n:'Cabo (paddle) da placa',t:'Fica para fora dos flanges e traz gravados D, d, β e o lado de montante. Serve para conferir a placa instalada sem abrir a linha.',kv:[],ref:REF_OR},
+    or_junta:{n:'Juntas',t:'Vedam a placa entre os flanges e não podem invadir o diâmetro interno.',kv:[],ref:REF_OR},
+    or_fl:{n:'Flanges porta-placa',t:'Flanges de orifício com as tomadas de pressão usinadas a 25,4 mm (1") de cada face da placa.',kv:[['Tomadas','Flange: 25,4 mm de cada face']],ref:REF_OR},
+    or_paraf:{n:'Prisioneiros e porcas',t:'Aperto cruzado e uniforme, para não empenar a placa.',kv:[],ref:'Genérico.'},
+    or_tom:{n:'Tomadas e linhas de impulso',t:'Levam p₁ e p₂ ao transmissor. Em líquido, sem bolsas de gás; em gás, sem bolsas de líquido.',kv:[],ref:REF_OR},
+    dp:{n:'Transmissor de ΔP',t:'Mede o Δp entre as tomadas. A faixa costuma ser pequena, então o zero pesa muito na incerteza em vazões baixas.',kv:[],ref:'Genérico.'},
+    tub:{n:'Tubulação',t:'Trechos retos antes e depois da placa; os mínimos estão nas tabelas da ISO 5167-2 em função de β e do acessório anterior.',kv:[],ref:REF_OR}},
+  calc(P){
+    const D=P.D/1000,b=P.beta,d=b*D,A2=Math.PI*d*d/4,E=1/Math.sqrt(1-b**4),dp=P.dp*1000,rho=P.rho,mu=P.mu/1000;
+    let C=.6,qm=0,Re=0,it=0;
+    if(P.fix){C=.62;qm=C*E*A2*Math.sqrt(2*dp*rho);Re=4*qm/(Math.PI*mu*D)}
+    else for(it=1;it<=30;it++){qm=C*E*A2*Math.sqrt(2*dp*rho);Re=4*qm/(Math.PI*mu*D);const Cn=Crhg(b,Re,P.D);if(Math.abs(Cn-C)<1e-9){C=Cn;break}C=Cn}
+    qm=C*E*A2*Math.sqrt(2*dp*rho);const Q=qm/rho,v1=Q/(Math.PI*D*D/4),v2=Q/A2;
+    const a=Math.sqrt(1-b**4*(1-C*C)),dw=(a-C*b*b)/(a+C*b*b)*P.dp;
+    const R={Q,qm,C,Re,v1,v2,dw,E,it};
+    R.steps=[
+      ['Razão de diâmetros','β = d / D = '+nf(d*1000,1)+' / '+nf(P.D,0),nf(b,3)],
+      ['Área do orifício','A₀ = π·d²/4',sig(A2,4)+' m²'],
+      ['Fator E','E = 1/√(1 − β⁴)',nf(E,4)],
+      P.fix?['Coeficiente C (fixo)','C = 0,62','0,6200']:['Coeficiente C (Reader-Harris/Gallagher)','iteração C ↔ ReD: convergiu em '+it+' passos',nf(C,4)],
+      ['Produto C·A₀','C·A₀ = '+nf(C,4)+' · '+sig(A2,4),sig(C*A2,4)+' m²'],
+      ['Vazão mássica','qm = C·E·ε·A₀·√(2·Δp·ρ)',nf(qm,3)+' kg/s'],
+      ['Vazão volumétrica','Q = qm / ρ × 3600',nf(Q*3600,2)+' m³/h',1],
+      ['Reynolds na tubulação','ReD = 4·qm / (π·μ·D)',sig(Re,3)],
+      ['Velocidade no orifício','v₀ = Q / A₀',nf(v2,2)+' m/s'],
+      ['Perda permanente','Δω = (√(1−β⁴(1−C²)) − Cβ²)/(√(1−β⁴(1−C²)) + Cβ²)·Δp',nf(dw,2)+' kPa ('+nf(dw/P.dp*100,0)+'%)']];
+    if(P.worn){const Qr=Q*1.03;R.steps.push(['Aresta gasta: vazão real (C real ≈ +3%, ilustrativo)','Q_real ≈ 1,03 · Q_indicada',nf(Qr*3600,2)+' m³/h',1]);R.steps.push(['Erro do medidor','(Q_ind − Q_real) / Q_real','−2,9%'])}
+    R.flags=[[b>=.1&&b<=.75,'β entre 0,1 e 0,75'],[P.D>=50&&P.D<=1000,'D entre 50 e 1000 mm'],[d*1000>=12.5,'d ≥ 12,5 mm'],[Re>=5000&&Re>=16000*b*b,'ReD ≥ 5000 e ≥ 16 000·β² (tomadas de flange)']];
+    R.notes=[];if(P.fix&&P.D===150&&Math.abs(b-.5)<1e-6&&P.dp===20&&P.rho===1000){const Ri=EQS[1].calc(Object.assign({},P,{fix:0}));R.notes.push('Erro comum em infográficos deste exemplo: escrever C·A = 0,001972 m² e chegar a 46,33 m³/h. O certo é 0,62 × 0,0044179 = 0,002739 m², e a vazão é 64,41 m³/h. Com o C da ISO 5167-2 (C = '+nf(Ri.C,4)+', μ = 1 cP) a vazão fica em '+nf(Ri.Q*3600,2)+' m³/h.')}
+    R.notes.push('ε = 1 porque o fluido é líquido. Para gás, a ISO 5167-2 dá ε em função de β, Δp/p₁ e κ.');
+    return R},
+  build(P,M){
+    const R=.5,r=P.beta/2;
+    let g=part('tub',null,V(0,-.25,0));
+    mesh(g,cylX(.58,3.95,64),M.pipe,V(-2.25,0,0));mesh(g,cylX(R,3.95,64),M.pipeIn,V(-2.25,0,0));mesh(g,ringX(R,.58),M.pipe,V(-4.22,0,0));
+    mesh(g,cylX(.58,5.6,64),M.pipe,V(3.04,0,0));mesh(g,cylX(R,5.6,64),M.pipeIn,V(3.04,0,0));mesh(g,ringX(R,.58),M.pipe,V(5.84,0,0));
+    g=part('or_fl',null,V(0,0,0));flangeX(g,-.131,R,1.02,.218,8,.82,M.steelC,M.boltC,-1);flangeX(g,.131,R,1.02,.218,8,.82,M.steelC,M.boltC,1);
+    g=part('or_junta',null,V(0,0,0));mesh(g,cylX(.66,.012,64),M.rubber,V(-.016,0,0));mesh(g,cylX(.66,.012,64),M.rubber,V(.016,0,0));mesh(g,ringX(.5,.66),M.rubber,V(-.022,0,0));mesh(g,ringX(.5,.66),M.rubber,V(.022,0,0));
+    g=part('or_placa',null,V(0,0,.9));
+    mesh(g,ringX(r,.64),M.steelP,V(-.01,0,0));mesh(g,ringX(r,.64),M.steelP,V(.01,0,0));mesh(g,cylX(r,.02,64),M.steelP);mesh(g,cylX(.64,.02,64),M.steelP);
+    if(P.worn)mesh(g,torusX(r,.012),M.steelP,V(-.008,0,0));
+    const pg=part('or_cabo',g,V(0,0,0));mesh(pg,new THREE.BoxGeometry(.02,.82,.34),M.steelP,V(0,1.04,0));
+    const lab=mesh(pg,new THREE.PlaneGeometry(.3,.7),new THREE.MeshStandardMaterial({map:plateTex([['D '+P.D+' mm',58,70],['d '+nf(P.beta*P.D,1),58,140],['β '+nf(P.beta,2),58,210],['← MONTANTE',46,300]],'#cfd3d6','#222',256,360),metalness:.6,roughness:.35}),V(-.012,1.05,0),[0,-Math.PI/2,0]);
+    g=part('or_paraf',null,V(0,0,0));studs(g,-.24,.24,8,.82,.045,M.boltC);
+    g=part('or_tom',null,V(0,.4,0));const tps=[];[-.131,.131].forEach(x=>{mesh(g,new THREE.CylinderGeometry(.04,.04,.3,14),M.steel,V(x,1.12,0));mesh(g,new THREE.BoxGeometry(.14,.12,.12),M.steel,V(x,1.3,0));tps.push(V(x,1.36,0))});
+    const tx=V(0,2.35,-.75);g=part('dp',null,V(0,1,-.4));const T=miniDP(g,tx,.42,M);
+    const ig=parts.find(p=>p.userData.part==='or_tom');tubeAlong(ig,[tps[0],V(-.3,1.7,0),V(-.3,1.9,-.6),V(tx.x-.18,tx.y-.18,tx.z)],.024,M.steel);tubeAlong(ig,[tps[1],V(.3,1.7,0),V(.3,1.9,-.6),V(tx.x+.18,tx.y-.18,tx.z)],.024,M.steel);
+    const skinG=latheX(Array.from({length:201},(_,j)=>[lerp(-4.2,5.8,j/200),R*.985]),64);skinG.setAttribute('color',new THREE.BufferAttribute(new Float32Array(skinG.attributes.position.count*3),3));
+    const skin=new THREE.Mesh(skinG,clip(new THREE.MeshStandardMaterial({vertexColors:true,roughness:.5,side:THREE.DoubleSide,emissive:0x111111})));root.add(skin);
+    const xvc=.5+.3*(1-P.beta),rvc=Math.sqrt(.61)*r,xre=6;
+    const rj=x=>x<-1?R:x<0?lerp(R,r,(x+1)**2):x<xvc?lerp(r,rvc,Math.sin(x/xvc*Math.PI/2)):x<xre?lerp(rvc,R,((x-xvc)/(xre-xvc))**.8):R;
+    const N=900,im=dots(root,N,.017),px=new Float32Array(N),ps=new Float32Array(N),pt=new Float32Array(N);for(let i=0;i<N;i++){px[i]=lerp(-4.15,5.8,Math.random());ps[i]=Math.sqrt(Math.random())*.95;pt[i]=Math.random()*6.283}
+    const NR=260,rc=dots(root,NR,.016),ra=new Float32Array(NR),rt=new Float32Array(NR),rk=new Float32Array(NR);for(let i=0;i<NR;i++){ra[i]=Math.random()*6.283;rt[i]=Math.random()*6.283;rk[i]=Math.random()}
+    tag(parts.find(p=>p.userData.part==='or_placa'),'Vena contracta',V(xvc,R+.15,.0)).visible=false;
+    return{rj,xvc,rvc,xre,skin,skinG,im,px,ps,pt,N,rc,ra,rt,rk,NR,T,
+      pAt(x,R_){const dp=P.dp,dw=R_.dw;if(x<-.02)return 0;if(x<.131)return -dp*(.88+.12*(x+.02)/.151);if(x<xvc)return -dp*(1+.08*(x-.131)/(xvc-.131));return -dw-(1.08*dp-dw)*Math.exp(-(x-xvc)/1.3)}}},
+  update(dt,t,P,R,c){
+    const U=clamp(R.v1*.35,.1,1.2);
+    for(let i=0;i<c.N;i++){const rj=c.rj(c.px[i]),u=U*(.25/(rj*rj))*(1.12-.5*c.ps[i]**6);c.px[i]+=u*dt;if(c.px[i]>5.8){c.px[i]=-4.15;c.ps[i]=Math.sqrt(Math.random())*.95}
+      const rad=c.ps[i]*c.rj(c.px[i])*.97,k=vcol((u/U-.6)/(1/(.61*P.beta**2)-.6));setDotC(c.im,i,c.px[i],rad*Math.cos(c.pt[i]),rad*Math.sin(c.pt[i]),S.fen?1:0,...k)}
+    flushDots(c.im);
+    for(let i=0;i<c.NR;i++){c.ra[i]-=dt*U*(1.2+c.rk[i]);const x=c.xvc+.15+(2.2+c.rk[i])*(.5+.5*Math.cos(c.ra[i])),f=.5+.42*Math.sin(c.ra[i]),rj=c.rj(x),rad=lerp(rj,.48,f);
+      const k=vcol(.05);setDotC(c.rc,i,x,rad*Math.cos(c.rt[i]),rad*Math.sin(c.rt[i]),S.fen?.9:0,.95,.55+.2*f,.25)}
+    flushDots(c.rc);
+    if(!c._g||t-c._g>.25){c._g=t;lcd([['ΔP',22,40],[nf(P.dp,2)+' kPa',38,88],[nf(R.Q*3600,1)+' m³/h',26,135]],c.T.L);
+      const col=c.skinG.attributes.color,np=201;for(let j=0;j<np;j++){const x=lerp(-4.2,5.8,j/200),k=pcol(1+c.pAt(x,R)/(1.08*P.dp));for(let s=0;s<=64;s++)col.setXYZ(s*np+j,k[0],k[1],k[2])}col.needsUpdate=true}
+    c.skin.visible=S.cut},
+  graph(g,P,R,c){const{x,w,h}=g,b={l:52,t:12,w:w-64,h:h-52},xr=[-2,6],yr=[P.P1-1.2*P.dp,P.P1+.1*P.dp];
+    axes(x,b,'distância da placa (em diâmetros D)','p (kPa man.)',xr,yr);
+    const p0=X2(b,xr,0);x.strokeStyle='#cfd3d6';x.lineWidth=3;x.beginPath();x.moveTo(p0,b.t);x.lineTo(p0,b.t+b.h);x.stroke();
+    line(x,b,xr,yr,xx=>P.P1+c.pAt(xx,R),260,'#7ee0c3',2.5);
+    [[-.131,'p₁'],[.131,'p₂']].forEach(([xx,t])=>{const px=X2(b,xr,xx);x.fillStyle='#ffe066';x.beginPath();x.arc(px,Y2(b,yr,P.P1+c.pAt(xx,R)),4,0,7);x.fill();label(x,t,px+(xx<0?-14:5),Y2(b,yr,P.P1+c.pAt(xx,R))+(xx<0?-6:16),'#ffe066')});
+    label(x,'vena contracta',X2(b,xr,c.xvc)+4,Y2(b,yr,P.P1-1.08*P.dp)+12,'#ffb070');
+    label(x,'Δω = '+nf(R.dw,1)+' kPa não volta',b.l+b.w-4,Y2(b,yr,P.P1-R.dw)-6,'#b9a9b2','right')},
+  evt:{label:'Aresta gasta',run(P){P.worn=P.worn?0:1;return P.worn?'Aresta de montante arredondada: o C real sobe e o medidor passa a ler menos que a vazão real.':'Placa nova de novo.'}}
+});
+
+/* ===================== TURBINA (API MPMS 5.3) ===================== */
+const REF_TU='API MPMS Cap. 5.3 (medidores de turbina para hidrocarbonetos líquidos). Equipamento genérico, sem fabricante.';
+const tErr=q=>.003*(1-((q-.55)/.45)**2)-.04*Math.exp(-q/.025); // curva de linearidade ilustrativa (fração)
+function bladeGeo(r0,r1,len,lead,a0){const nr=8,nx=14,pos=[],idx=[];for(let i=0;i<=nr;i++){const r=lerp(r0,r1,i/nr);for(let j=0;j<=nx;j++){const x=-len/2+len*j/nx,f=a0+2*Math.PI*x/lead;pos.push(x,r*Math.cos(f),r*Math.sin(f))}}
+  for(let i=0;i<nr;i++)for(let j=0;j<nx;j++){const a=i*(nx+1)+j,b=a+nx+1;idx.push(a,b,a+1,b,b+1,a+1)}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();return g}
+EQS.push({
+  id:'TUR',name:'Turbina',sub:'Medidor de turbina · API MPMS 5.3',
+  P:{D:100,Q:60,K:50,N:6,Qmax:120,wear:0},
+  ctl:[['Q','Vazão real Q (m³/h)',.5,150,.5,v=>nf(v,1)],['K','Fator K (pulsos por litro)',5,3000,1,v=>nf(v,0)],['N','Número de pás',4,12,1,v=>nf(v,0)],['D','Diâmetro D (mm)',10,300,2.5,v=>nf(v,1)]],
+  rebuild:['N'],
+  presets:[['Faixa linear',{Q:60,K:50,D:100,wear:0}],['Vazão baixa (3%)',{Q:3.6,K:50,D:100}],['Exemplo: 145 Hz, K 2800',{K:2800,Q:.18643,D:12.5,wear:0}]],
+  how:{t:'O líquido passa pelo retificador, que tira o redemoinho, e faz girar um rotor de pás helicoidais. A velocidade do rotor é proporcional à velocidade média do líquido, logo à vazão volumétrica. Um sensor magnético na parede gera um pulso a cada pá que passa. O transmissor conta a frequência dos pulsos e divide pelo fator K, que vem da calibração com provador.',
+    fx:'Q = f / K            (K em pulsos por litro → Q em L/s)\nn_rotor = f / N_pás   (rotações por segundo)\nV_total = pulsos contados / K',
+    kv:[['Faixa linear','Típico 10:1 (Qmax/Qmin), ±0,15% a ±0,5% de linearidade, conforme o modelo'],['Fator K','Da calibração; muda com viscosidade, desgaste de mancal e de pá'],['Instalação','Trecho reto e retificador a montante; filtro para proteger o rotor'],['Prova','Provador (pistão ou tubo) para conferir o K em operação']],ref:REF_TU},
+  info:{
+    tur_corpo:{n:'Corpo',t:'Carretel de aço inox que aloja o rotor e os suportes.',kv:[],ref:REF_TU},
+    tur_fl:{n:'Flanges',t:'Ligam o medidor à tubulação.',kv:[],ref:REF_TU},
+    tur_ret:{n:'Retificador de fluxo (montante)',t:'Aletas radiais que tiram o redemoinho antes do rotor e sustentam o mancal dianteiro. Redemoinho residual muda o K.',kv:[],ref:REF_TU},
+    tur_sup:{n:'Suporte de jusante',t:'Segura o mancal traseiro e o cone de saída.',kv:[],ref:REF_TU},
+    tur_rotor:{n:'Rotor',t:'Pás helicoidais: cada pá que passa sob o sensor gera um pulso. Desgaste ou depósito nas pás muda o K.',kv:[['Rotação','Proporcional à vazão']],ref:REF_TU},
+    tur_man:{n:'Mancais',t:'Rolamentos ou buchas. Atrito no mancal faz o rotor escorregar: o medidor lê menos, principalmente em vazões baixas.',kv:[],ref:REF_TU},
+    tur_pick:{n:'Sensor magnético (pickup)',t:'Bobina com ímã: a pá que passa altera o campo e induz um pulso de tensão.',kv:[['Saída','Senoidal, amplitude cresce com a vazão']],ref:REF_TU},
+    tur_tx:{n:'Transmissor e totalizador',t:'Converte os pulsos em onda quadrada, divide pelo K e mostra vazão e volume totalizado.',kv:[],ref:REF_TU},
+    tub:{n:'Tubulação',t:'Trecho reto antes e depois do medidor.',kv:[],ref:REF_TU}},
+  calc(P){
+    const QLs=P.Q/3.6,q=P.Q/P.Qmax*(100/P.D)**2,er=tErr(clamp(q,0,1.2)),slip=P.wear?.04:0,f=P.K*QLs*(1+er)*(1-slip),Qi=f/P.K*3.6,n=f/P.N,A=Math.PI*(P.D/1000)**2/4,v=P.Q/3600/A;
+    const R={f,n,Qi,er,v,q};
+    R.steps=[
+      ['Vazão real em litros por segundo','Q = '+nf(P.Q,2)+' m³/h ÷ 3,6',sig(QLs,4)+' L/s'],
+      ['Frequência dos pulsos','f = K · Q = '+nf(P.K,0)+' · '+sig(QLs,4)+(er||slip?' · (1 + erro do K)':''),nf(f,1)+' Hz',1],
+      ['Período entre pulsos','T = 1 / f',sig(1000/f,3)+' ms'],
+      ['Rotação do rotor','n = f / N_pás = '+nf(f,1)+' / '+P.N,nf(n,1)+' rps = '+nf(n*60,0)+' rpm'],
+      ['Velocidade do líquido','v = Q / A',nf(v,2)+' m/s'],
+      ['Vazão indicada','Q_ind = f / K × 3,6',nf(Qi,2)+' m³/h',1],
+      ['Erro de linearidade (curva ilustrativa)','(Q_ind − Q) / Q',(Qi/P.Q-1>=0?'+':'')+nf((Qi/P.Q-1)*100,2)+'%']];
+    R.flags=[[q>=.1&&q<=1,'Vazão dentro da faixa linear 10:1 (ilustrativa: '+nf(P.Qmax*(P.D/100)**2*.1,1)+' a '+nf(P.Qmax*(P.D/100)**2,0)+' m³/h)'],[Math.abs(Qi/P.Q-1)<=.005,'Erro dentro de ±0,5%'],[!P.wear,P.wear?'Mancal gasto: rotor escorrega 4% e o medidor lê a menos':'Mancais em bom estado']];
+    R.notes=['Cuidado com as unidades: 145 Hz ÷ 2800 pulsos/L = 0,0518 L/s = 0,0000518 m³/s (0,186 m³/h), não 0,052 m³/s.','A faixa linear e a curva de erro aqui são ilustrativas. Os valores reais vêm do certificado de calibração do medidor.'];
+    return R},
+  build(P,M){
+    const R=.5;let g=part('tur_corpo');mesh(g,cylX(.62,2.6,72),M.steelC);mesh(g,cylX(R,2.6,72),M.steelC);
+    g=part('tur_fl');flangeX(g,-1.38,R,.95,.16,8,.77,M.steelC,M.boltC,1);flangeX(g,1.38,R,.95,.16,8,.77,M.steelC,M.boltC,-1);
+    g=part('tub',null,V(0,-.2,0));[[-1,1],[1,-1]].forEach(([s,d])=>{mesh(g,cylX(.58,1.9,64),M.pipe,V(s*2.5,0,0));mesh(g,cylX(R,1.9,64),M.pipeIn,V(s*2.5,0,0));mesh(g,ringX(R,.58),M.pipe,V(s*3.45,0,0));flangeX(g,s*1.55,R,.95,.16,8,.77,M.pipe,M.boltC,-d)});
+    const vane=(g,x0,x1,n,r0)=>{for(let i=0;i<n;i++){const a=i/n*Math.PI*2,m=mesh(g,new THREE.BoxGeometry(x1-x0,R-r0,.025),M.steelP,V((x0+x1)/2,(r0+R)/2*Math.cos(a),(r0+R)/2*Math.sin(a)));m.rotation.x=a}};
+    g=part('tur_ret',null,V(-1.4,0,0));mesh(g,cylX(.14,.6,40,false),M.steelP,V(-.72,0,0));mesh(g,latheX([[-1.25,0],[-1.15,.09],[-1.02,.14]],40),M.steelP);vane(g,-1.0,-.45,6,.14);
+    g=part('tur_sup',null,V(1.4,0,0));mesh(g,cylX(.14,.6,40,false),M.steelP,V(.72,0,0));mesh(g,latheX([[1.02,.14],[1.25,.04],[1.3,0]],40),M.steelP);vane(g,.45,1.0,4,.14);
+    g=part('tur_man',null,V(0,-.9,0));mesh(g,cylX(.07,.14,24,false),M.steelP,V(-.33,0,0));mesh(g,cylX(.07,.14,24,false),M.steelP,V(.33,0,0));mesh(g,cylX(.03,.9,12,false),M.steelP);
+    g=part('tur_rotor',null,V(0,0,1.3));const rot=new THREE.Group();g.add(rot);
+    const add=(geo,mat)=>{const m=mesh(g,geo,mat);g.remove(m);rot.add(m);return m};
+    add(cylX(.15,.4,48,false),M.steelP);add(ringX(0,.15),M.steelP).position.x=-.2;add(ringX(0,.15),M.steelP).position.x=.2;
+    const rm=(R*.97+.15)/2,lead=2*Math.PI*rm/Math.tan(40*Math.PI/180);for(let k=0;k<P.N;k++)add(bladeGeo(.15,R*.96,.36,lead,k/P.N*Math.PI*2),M.steelP);
+    const blur=new THREE.Mesh(ringX(.15,R*.96),new THREE.MeshStandardMaterial({color:0xb9c0c6,metalness:.8,roughness:.4,transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide}));g.add(blur);
+    g=part('tur_pick',null,V(0,.9,0));mesh(g,new THREE.CylinderGeometry(.11,.11,.42,24),steel({color:0xb0b4b8,roughnessMap:TX.thread,bumpMap:TX.thread,bumpScale:2}),V(0,.82,0));mesh(g,new THREE.CylinderGeometry(.16,.16,.08,6),M.bolt,V(0,.98,0));
+    const coil=new THREE.Group();g.add(coil);for(let i=0;i<6;i++){const m=mesh(g,new THREE.TorusGeometry(.06,.014,8,24),M.copper,V(0,.68+i*.03,0),[Math.PI/2,0,0]);g.remove(m);coil.add(m)}
+    g=part('tur_tx',null,V(0,1.1,0));mesh(g,new THREE.CylinderGeometry(.06,.06,.4,16),M.steel,V(0,1.2,0));
+    mesh(g,new THREE.BoxGeometry(1.05,.7,.32),paint(0x9aa1a8),V(0,1.72,0));mesh(g,new THREE.BoxGeometry(1.1,.06,.36),M.alu,V(0,2.09,0));
+    const L=liveTex(320,180);mesh(g,new THREE.PlaneGeometry(.8,.45),new THREE.MeshBasicMaterial({map:L.t,toneMapped:false}),V(0,1.76,.165));mesh(g,new THREE.PlaneGeometry(.86,.5),glass(),V(0,1.76,.172),null,true);
+    [-0.25,0,.25].forEach(x=>mesh(g,new THREE.CylinderGeometry(.04,.04,.03,16),M.rubber,V(x,1.47,.17),[Math.PI/2,0,0]));
+    const N=700,im=dots(root,N,.017),px=new Float32Array(N),ps=new Float32Array(N),pt=new Float32Array(N);for(let i=0;i<N;i++){px[i]=lerp(-3.4,3.4,Math.random());ps[i]=Math.random();pt[i]=Math.random()*6.283}
+    return{rot,blur,L,im,px,ps,pt,N,ang:0,pulses:0,vol:0,coil}},
+  update(dt,t,P,R,c){
+    const U=clamp(R.v*.35,.06,1.3);
+    for(let i=0;i<c.N;i++){c.px[i]+=U*dt*(1.1-.3*c.ps[i]**4);if(c.px[i]>3.4){c.px[i]=-3.4}const rad=lerp(.17,.48,c.ps[i]);setDotC(c.im,i,c.px[i],rad*Math.cos(c.pt[i]),rad*Math.sin(c.pt[i]),S.fen?1:0,...vcol(.35))}
+    flushDots(c.im);
+    const rps=R.n,vis=Math.min(rps,3.2);c.rot.rotation.x+=vis*2*Math.PI*dt*(S.fen?1:0);c.blur.material.opacity=S.fen?clamp((rps-3)/25,0,.55):0;
+    c.pulses+=R.f*dt;c.vol+=R.f*dt/P.K/1000;
+    c.coil.children.forEach((m,i)=>m.material.emissive&&m.material.emissive.setRGB(.25*(.5+.5*Math.sin(t*Math.min(R.f,30)*6.28)),.1,0));
+    if(!c._g||t-c._g>.2){c._g=t;lcd([['FREQ '+nf(R.f,1)+' Hz',30,48],['VAZÃO '+nf(R.Qi,2)+' m³/h',30,100],['TOTAL '+nf(c.vol,4)+' m³',26,150]],c.L,'#140606','#ff4a3a')}},
+  graph(g,P,R,c,t){const{x,w,h}=g,b={l:52,t:12,w:w-64,h:h-52},T=1/R.f,win=5*T,xr=[0,win*1000],yr=[-1.2,2.6];
+    axes(x,b,'tempo (ms) · janela de 5 períodos','sinal',xr,yr,false);x.fillStyle='#b9a9b2';x.textAlign='center';x.font='11px Sora';for(let i=0;i<=5;i++)x.fillText(sig(win*1000*i/5,3),b.l+b.w*i/5,b.t+b.h+13);
+    const ph=(t*R.f)%1;
+    line(x,b,xr,yr,ms=>{const s=(ms/1000/T+ph)%1;return 1.5+.8*Math.sin(2*Math.PI*s)*Math.exp(-(((s-.5)*3)**2))*Math.sign(Math.sin(2*Math.PI*s))+.0},400,'#7ee0c3',2);
+    line(x,b,xr,yr,ms=>{const s=(ms/1000/T+ph)%1;return s<.5?.2:-.8},400,'#ffe066',2);
+    label(x,'bobina (mV, senoidal)',b.l+6,b.t+14,'#7ee0c3');label(x,'saída em pulsos (quadrada)',b.l+6,Y2(b,yr,.2)-6,'#ffe066');
+    label(x,'f = '+nf(R.f,1)+' Hz · T = '+sig(T*1000,3)+' ms',b.l+b.w-4,b.t+14,'#f6f0f3','right')},
+  evt:{label:'Mancal gasto',run(P){P.wear=P.wear?0:1;return P.wear?'Atrito no mancal: o rotor gira 4% mais devagar e o medidor passa a ler a menos.':'Mancal trocado.'}}
+});
+
+/* ===================== TRANSMISSOR DE PRESSÃO DIFERENCIAL ===================== */
+const REF_PT='IEC 60770 (desempenho de transmissores), NAMUR NE 43 (níveis de sinal de falha), especificação HART (FSK Bell 202). Equipamento genérico, sem fabricante.';
+EQS.push({
+  id:'PT',name:'Transmissor de pressão',sub:'Pressão diferencial · 4 a 20 mA com HART',
+  P:{URV:250,pct:48,sqrt:0,fail:0,Vs:24,RL:250},
+  ctl:[['URV','Faixa calibrada: 0 a URV (kPa)',10,1000,5,v=>nf(v,0)],['pct','ΔP aplicado (% da faixa)',-10,115,.5,v=>nf(v,1)],['Vs','Fonte da malha (V)',12,36,.5,v=>nf(v,1)],['RL','Resistência da malha (Ω)',0,1200,10,v=>nf(v,0)]],
+  rebuild:[],
+  presets:[['Linear',{sqrt:0}],['Extração de raiz (vazão)',{sqrt:1}],['Acima da faixa',{pct:112}],['Malha sem resistor HART',{RL:0}]],
+  how:{t:'A pressão do processo empurra dois diafragmas isoladores, um de cada lado (H e L). Um óleo de enchimento leva essas pressões até a célula sensora, onde um diafragma central se desloca na direção do lado de pressão menor. Numa célula capacitiva, o deslocamento muda as duas capacitâncias em sentidos opostos; a eletrônica converte isso em pressão, aplica a calibração e gera a corrente de 4 a 20 mA. O sinal HART é uma onda de ±0,5 mA sobreposta à corrente, de média zero.',
+    fx:'%PV = (ΔP − LRV) / (URV − LRV)\nI = 4 + 16 · %PV              (mA, linear)\nI = 4 + 16 · √%PV             (mA, raiz para vazão)\n(C_L − C_H) / (C_L + C_H) ∝ ΔP    (célula capacitiva)\nV_terminal = V_fonte − I · R_malha',
+    kv:[['NAMUR NE 43','Medição: 3,8 a 20,5 mA · Falha: ≤ 3,6 ou ≥ 21,0 mA'],['HART','FSK 1200 Hz = 1, 2200 Hz = 0, ±0,5 mA'],['Resistência para HART','≥ 230 Ω na malha (250 Ω é o usual)'],['Tensão mínima nos terminais','Depende do modelo; aqui 10,5 V [Verificar no manual]']],ref:REF_PT},
+  info:{
+    pt_flange:{n:'Flange de processo',t:'Peça com as duas entradas de processo (H e L) e as válvulas de dreno e respiro. Recebe o manifold ou as linhas de impulso.',kv:[['Rosca','1/4" NPT é o comum no flange coplanar; 1/2" NPT com adaptadores']],ref:REF_PT},
+    pt_isol:{n:'Diafragmas isoladores',t:'Diafragmas corrugados de aço inox (ou ligas especiais) que separam o processo do óleo de enchimento. São a parte molhada: escolher pelo fluido.',kv:[],ref:REF_PT},
+    pt_mod:{n:'Módulo sensor',t:'Corpo soldado que contém o óleo de enchimento e a célula sensora. Inclui sensor de temperatura para compensação.',kv:[],ref:REF_PT},
+    pt_celula:{n:'Célula sensora (capacitiva)',t:'Diafragma central entre duas placas fixas. A pressão desloca o diafragma, uma capacitância sobe e a outra desce. Outras tecnologias: piezorresistiva (ponte de Wheatstone) e silício ressonante.',kv:[['Deslocamento','Micrômetros; aqui exagerado para ver']],ref:REF_PT},
+    pt_oleo:{n:'Óleo de enchimento',t:'Óleo de silicone (ou inerte, para oxigênio) que transmite a pressão dos isoladores à célula, sem compressão apreciável.',kv:[],ref:REF_PT},
+    pt_caixa:{n:'Caixa da eletrônica',t:'Alumínio ou inox, com dois compartimentos: eletrônica na frente e bornes atrás. Versões à prova de explosão (Ex d) têm roscas e juntas de chama.',kv:[],ref:REF_PT},
+    pt_placa:{n:'Placa eletrônica',t:'Conversor A/D, microprocessador com a calibração e a compensação de temperatura, conversor D/A que gera a corrente e o modem HART.',kv:[],ref:REF_PT},
+    pt_lcd:{n:'Indicador local (LCD)',t:'Mostra a variável do processo, a porcentagem da faixa e a corrente. Os botões permitem ajuste local de zero e faixa em alguns modelos.',kv:[],ref:REF_PT},
+    pt_tampaF:{n:'Tampa com visor',t:'Tampa roscada com vidro. Em área classificada, só abrir com a área liberada ou a malha desenergizada.',kv:[],ref:REF_PT},
+    pt_tampaT:{n:'Tampa dos bornes',t:'Fecha o compartimento de ligação.',kv:[],ref:REF_PT},
+    pt_borne:{n:'Bloco de bornes',t:'Ligação da malha a 2 fios (+ e −) e terminal de teste para medir a corrente sem abrir a malha.',kv:[],ref:REF_PT},
+    pt_ent:{n:'Entradas de cabo',t:'Roscas para prensa-cabo ou eletroduto. Entrada sem uso fica com bujão certificado.',kv:[],ref:REF_PT}},
+  calc(P){
+    const dp=P.pct/100*P.URV,pv=P.pct/100;let out=pv;if(P.sqrt)out=pv<.01?0:Math.sqrt(Math.max(0,pv));let I=4+16*out,Isat=clamp(I,3.8,20.5);if(P.fail===1)Isat=21;if(P.fail===2)Isat=3.6;
+    const Vt=P.Vs-Isat/1000*P.RL,Rmax=(P.Vs-10.5)/.021,cap=clamp(dp/(1.5*P.URV),-1,1);
+    const R={dp,pv,out,I,Isat,Vt,Rmax,cap};
+    R.steps=[
+      ['ΔP aplicado','ΔP = '+nf(P.pct,1)+'% · '+nf(P.URV,0)+' kPa',nf(dp,2)+' kPa'],
+      ['Sinal da célula (ilustrativo, ±1 = limite da célula)','(C_L − C_H)/(C_L + C_H) = ΔP / ΔP_limite',nf(cap,4)],
+      ['Porcentagem da faixa','%PV = (ΔP − 0) / ('+nf(P.URV,0)+' − 0)',nf(pv*100,2)+'%'],
+      P.sqrt?['Extração de raiz (corte abaixo de 1%)','%saída = √%PV',nf(out*100,2)+'%']:['Saída linear','%saída = %PV',nf(out*100,2)+'%'],
+      ['Corrente calculada','I = 4 + 16 · %saída',nf(I,3)+' mA'],
+      ['Corrente na malha (NAMUR NE 43)',P.fail?'modo de falha':'limitada a 3,8 … 20,5 mA',nf(Isat,3)+' mA',1],
+      ['Tensão nos terminais','V = '+nf(P.Vs,1)+' − '+nf(Isat/1000,4)+' · '+nf(P.RL,0),nf(Vt,2)+' V'],
+      ['Resistência máxima da malha','R_max = (V_fonte − 10,5) / 0,021 A',nf(Rmax,0)+' Ω']];
+    R.flags=[[pv>=-.0125&&pv<=1.03125,'Dentro da faixa de medição NE 43'],[!P.fail,P.fail===1?'Falha: corrente de alarme alto, 21,0 mA':P.fail===2?'Falha: corrente de alarme baixo, 3,6 mA':'Sem falha diagnosticada'],[Vt>=10.5,'Tensão nos terminais ≥ 10,5 V'],[P.RL>=230,'Resistência ≥ 230 Ω: o HART funciona']];
+    R.notes=['A tensão mínima nos terminais e o limite da célula variam com o modelo. Confira no manual do fabricante.'];
+    return R},
+  build(P,M){
+    const body=clip(steel({color:0xc3c8cc})),hous=clip(paint(0x34506b)),y0=.2;
+    let g=part('pt_flange',null,V(0,-1.1,0));mesh(g,new THREE.BoxGeometry(1.4,.38,.95),M.steel,V(0,y0,0));
+    [-.3,.3].forEach((x,i)=>{mesh(g,new THREE.CylinderGeometry(.08,.08,.02,24),M.rubber,V(x,y0-.2,0));tag(g,i?'L':'H',V(x,y0-.32,.3))});
+    [[-.62,.3],[.62,.3],[-.62,-.3],[.62,-.3]].forEach(([x,z])=>{});
+    [-1,1].forEach(s=>{const m=mesh(g,new THREE.CylinderGeometry(.05,.05,.26,12),M.steel,V(s*.82,y0+.05,.2),[0,0,Math.PI/2]);mesh(g,new THREE.CylinderGeometry(.075,.075,.06,6),M.bolt,V(s*.97,y0+.05,.2),[0,0,Math.PI/2])});
+    g=part('pt_isol',null,V(0,-.55,0));const corr=[];for(let i=0;i<=40;i++){const r=.22*i/40;corr.push([.012*Math.sin(r*90)*(1-i/40),r])}
+    [-.3,.3].forEach(x=>{const ge=new THREE.LatheGeometry(corr.map(([h,r])=>new THREE.Vector2(r,h)),48);mesh(g,ge,M.steelP,V(x,y0+.2,0))});
+    g=part('pt_mod',null,V(0,-.25,0));mesh(g,new THREE.BoxGeometry(1.25,.16,.85),body,V(0,y0+.29,0));mesh(g,new THREE.CylinderGeometry(.44,.44,.58,64,1,true),body,V(0,y0+.66,0));mesh(g,new THREE.CircleGeometry(.44,64),body,V(0,y0+.95,0),[-Math.PI/2,0,0]);mesh(g,new THREE.CylinderGeometry(.2,.24,.32,40),body,V(0,y0+1.1,0));
+    /* célula sensora */
+    g=part('pt_celula',null,V(0,0,1.5));const cy=y0+.66;
+    const plateG=new THREE.CylinderGeometry(.2,.2,.03,48);plateG.rotateZ(Math.PI/2);
+    const gold=steel({color:0xd6b25e,roughness:.25,bumpScale:.05});mesh(g,plateG,gold,V(-.09,cy,0));mesh(g,plateG,gold,V(.09,cy,0));
+    mesh(g,new THREE.CylinderGeometry(.24,.24,.24,48,1,true),new THREE.MeshPhysicalMaterial({color:0x9ad0ff,transparent:true,opacity:.18,roughness:.05,side:THREE.DoubleSide,depthWrite:false}),V(0,cy,0),[0,0,Math.PI/2]);
+    const dg=new THREE.CircleGeometry(.2,48,0);dg.rotateY(Math.PI/2);const dia=mesh(g,dg,M.steelP,V(0,cy,0));const d0=dg.attributes.position.array.slice();
+    const oil=new THREE.MeshPhysicalMaterial({color:0xe0a030,roughness:.2,transparent:true,opacity:.85,emissive:0x2a1500});
+    const og=part('pt_oleo',g,V(0,0,0));tubeAlong(og,[V(-.3,y0+.25,0),V(-.3,cy-.2,0),V(-.2,cy,0),V(-.11,cy,0)],.03,oil);tubeAlong(og,[V(.3,y0+.25,0),V(.3,cy-.2,0),V(.2,cy,0),V(.11,cy,0)],.03,oil);
+    /* caixa e eletrônica */
+    const hy=y0+1.72;g=part('pt_caixa');const hg=new THREE.CylinderGeometry(.56,.56,1.12,72,1,true);hg.rotateX(Math.PI/2);mesh(g,hg,hous,V(0,hy,0));
+    mesh(g,new THREE.SphereGeometry(.3,32,16,0,Math.PI*2,Math.PI/2,Math.PI/2),hous,V(0,hy-.35,0),[Math.PI,0,0]);
+    mesh(g,new THREE.PlaneGeometry(.8,.28),new THREE.MeshStandardMaterial({map:plateTex([['TRANSMISSOR ΔP',40,90],['0–'+P.URV+' kPa · 4–20 mA HART',30,150],['Ex d IIC T6 · IP66',28,205]],'#d9d6cc','#222'),metalness:.5,roughness:.4}),V(0,hy+.565,0),[-Math.PI/2,0,0]);
+    const hw=new THREE.CircleGeometry(.56,72);const wall=mesh(g,hw,hous,V(0,hy,0));
+    g=part('pt_ent',null,V(.7,0,0));[-1,1].forEach(s=>{mesh(g,new THREE.CylinderGeometry(.13,.13,.22,32),M.alu,V(s*.64,hy,0),[0,0,Math.PI/2]);mesh(g,new THREE.CylinderGeometry(.15,.15,.08,6),s>0?M.bolt:M.alu,V(s*.79,hy,0),[0,0,Math.PI/2])});
+    tubeAlong(g,[V(.83,hy,0),V(1.3,hy,0),V(1.7,hy-.6,0),V(1.8,0,0)],.05,M.rubber);
+    g=part('pt_tampaF',null,V(0,0,1.7));const cv=new THREE.CylinderGeometry(.6,.6,.18,72,1,true);cv.rotateX(Math.PI/2);mesh(g,cv,M.alu,V(0,hy,.62));mesh(g,new THREE.RingGeometry(.42,.6,72),M.alu,V(0,hy,.71));mesh(g,new THREE.CircleGeometry(.43,72),glass({opacity:.12}),V(0,hy,.7),null,true);
+    g=part('pt_lcd',null,V(0,0,1.15));const L=liveTex(320,240);mesh(g,new THREE.CylinderGeometry(.45,.45,.05,64),plain(0x1b1b1b),V(0,hy,.5),[Math.PI/2,0,0]);mesh(g,new THREE.PlaneGeometry(.52,.39),new THREE.MeshBasicMaterial({map:L.t,toneMapped:false}),V(0,hy+.02,.53));
+    g=part('pt_placa',null,V(0,0,.75));const pcb=new THREE.CylinderGeometry(.47,.47,.035,64);pcb.rotateX(Math.PI/2);mesh(g,pcb,new THREE.MeshPhysicalMaterial({color:0x1f6b3a,roughness:.45,clearcoat:.6}),V(0,hy,.36));
+    const chip=plain(0x111111,{roughness:.4});[[-.18,.12,.14,.14],[.12,.14,.18,.1],[.1,-.15,.12,.12],[-.2,-.14,.08,.08]].forEach(([x,y,w,h])=>mesh(g,new THREE.BoxGeometry(w,h,.03),chip,V(x,hy+y,.39)));
+    for(let i=0;i<6;i++)mesh(g,new THREE.CylinderGeometry(.025,.025,.06,12),M.alu,V(-.3+i*.12,hy-.32,.4),[Math.PI/2,0,0]);
+    g=part('pt_tampaT',null,V(0,0,-1.5));mesh(g,cv,M.alu,V(0,hy,-.62));mesh(g,new THREE.CircleGeometry(.6,72),M.alu,V(0,hy,-.71),[0,Math.PI,0]);
+    g=part('pt_borne',null,V(0,0,-.95));mesh(g,new THREE.BoxGeometry(.6,.3,.1),plain(0x2b2b2b),V(0,hy,-.42));[-.18,0,.18].forEach((x,i)=>{mesh(g,new THREE.CylinderGeometry(.04,.04,.04,16),M.steel,V(x,hy,-.49),[Math.PI/2,0,0]);mesh(g,new THREE.BoxGeometry(.06,.012,.02),M.bolt,V(x,hy,-.515))});
+    const gH=gaugeTag(parts.find(p=>p.userData.part==='pt_flange'),V(-.6,y0-.1,.55)),gL=gaugeTag(parts.find(p=>p.userData.part==='pt_flange'),V(.6,y0-.1,.55));
+    const hist=[];return{dg,d0,dia,L,oil,gH,gL,hist,hy}},
+  update(dt,t,P,R,c){
+    const a=c.dg.attributes.position,def=(S.fen?1:0)*.06*clamp(R.cap,-1,1);for(let i=0;i<a.count;i++){const y=c.d0[i*3+1],z=c.d0[i*3+2],rr=Math.hypot(y,z)/.2;a.setX(i,def*(1-rr*rr))}a.needsUpdate=true;c.dg.computeVertexNormals();
+    c.oil.emissive.setRGB(.16+.12*Math.abs(R.cap)*(.6+.4*Math.sin(t*4)),.07,0);
+    c.hist.push([t,R.Isat]);while(c.hist.length&&t-c.hist[0][0]>6)c.hist.shift();
+    if(!c._g||t-c._g>.2){c._g=t;const L=200;c.gH.textContent='H '+nf(L+R.dp,1)+' kPa';c.gL.textContent='L '+nf(L,1)+' kPa';
+      lcd([['PV '+nf(R.dp,1)+' kPa',34,70],[nf(R.out*100,1)+' %',44,135],[nf(R.Isat,2)+' mA'+(P.fail?' ALARME':''),30,200]],c.L,'#a9c3a0','#142014')}},
+  graph(g,P,R,c,t){const{x,w,h}=g,b={l:52,t:12,w:w-64,h:h-52},xr=[-6,0],yr=[0,24];
+    axes(x,b,'tempo (s)','corrente (mA)',xr,yr);
+    x.fillStyle='rgba(126,224,195,.09)';x.fillRect(b.l,Y2(b,yr,20.5),b.w,Y2(b,yr,3.8)-Y2(b,yr,20.5));
+    [[21,'alarme alto 21,0'],[3.6,'alarme baixo 3,6']].forEach(([v,s])=>{x.strokeStyle='#ff5a5f';x.setLineDash([4,4]);x.beginPath();x.moveTo(b.l,Y2(b,yr,v));x.lineTo(b.l+b.w,Y2(b,yr,v));x.stroke();x.setLineDash([]);label(x,s,b.l+b.w-4,Y2(b,yr,v)-4,'#ff8a8f','right')});
+    x.strokeStyle='#7ee0c3';x.lineWidth=2.5;x.beginPath();c.hist.forEach(([tt,I],i)=>{const hart=P.RL>=230&&(Math.floor(tt*2)%3===0)?.9*Math.sin(tt*(Math.floor(tt*7)%2?220:120)):0;const px=X2(b,xr,tt-t),py=Y2(b,yr,I+hart);i?x.lineTo(px,py):x.moveTo(px,py)});x.stroke();
+    label(x,nf(R.Isat,2)+' mA',b.l+b.w-4,Y2(b,yr,R.Isat)-8,'#7ee0c3','right');label(x,'faixa NE 43 (3,8 a 20,5)',b.l+6,Y2(b,yr,20.5)+14,'#7ee0c3');
+    label(x,P.RL>=230?'rajadas HART (amplitude ampliada para ver)':'sem HART: falta resistência na malha',b.l+6,b.t+b.h-8,P.RL>=230?'#ffe066':'#ff8a8f')},
+  evt:{label:'Falha do sensor',run(P){P.fail=(P.fail+1)%3;return['Falha resolvida: sinal normal.','Falha simulada: a corrente vai para o alarme alto, 21,0 mA (NAMUR NE 43).','Falha simulada: alarme baixo, 3,6 mA.'][P.fail]}}
+});
+
+/* ===================== SEPARADOR TRIFÁSICO HORIZONTAL ===================== */
+const REF_SE='API Spec 12J (separadores de óleo e gás), GPSA Engineering Data Book seç. 7, lei de Stokes e critério de Souders-Brown. Equipamento genérico, sem fabricante.';
+const RHO_O=850,RHO_W=1050,MU_W=.5,KSB=.12,MG=20;
+function aseg(R,h){h=clamp(h,0,2*R);return R*R*Math.acos((R-h)/R)-(R-h)*Math.sqrt(Math.max(0,2*R*h-h*h))}
+function erf(x){const t=1/(1+.3275911*Math.abs(x)),y=1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-.284496736)*t+.254829592)*t*Math.exp(-x*x);return x>=0?y:-y}
+const Phi=z=>.5*(1+erf(z/Math.SQRT2));
+EQS.push({
+  id:'SEP',name:'Separador trifásico',sub:'Horizontal com vertedouro · gás, óleo e água',
+  P:{Q:3000,WLR:40,GOR:100,Pop:10,T:60,mu:5,d50:300,Dv:2.4,L:9,hi:25,m:1,dI:0,dB:0},
+  ctl:[['Q','Vazão de líquido (m³/d)',200,20000,50,v=>nf(v,0)],['WLR','Água no líquido, WLR (%)',0,95,1,v=>nf(v,0)],['GOR','RGO (Sm³ de gás / m³ de óleo)',0,500,5,v=>nf(v,0)],['Pop','Pressão de operação (bar man.)',2,60,.5,v=>nf(v,1)],['mu','Viscosidade do óleo (cP)',.5,100,.5,v=>nf(v,1)],['d50','Gota de água típica, d₅₀ (µm)',50,1000,10,v=>nf(v,0)],['Dv','Diâmetro do vaso (m)',1,4.5,.1,v=>nf(v,1)],['L','Comprimento entre tangentes (m)',3,20,.5,v=>nf(v,1)],['hi','Nível da interface (% do diâmetro)',10,45,1,v=>nf(v,0)]],
+  rebuild:['Dv','L'],
+  presets:[['Operação normal',{Q:3000,WLR:40,mu:5,d50:300}],['Óleo pesado',{mu:60,d50:250}],['Vazão alta',{Q:12000}],['Gás demais',{GOR:450,Pop:3}]],
+  how:{t:'A mistura entra e bate no defletor, que tira a quantidade de movimento e solta a maior parte do gás. No trecho de decantação, as gotas de água descem através do óleo e as gotas de óleo sobem através da água, com velocidade dada pela lei de Stokes. As placas coalescedoras juntam gotas pequenas em gotas maiores, que decantam mais rápido. O óleo transborda pelo vertedouro para a câmara de óleo; a água sai antes do vertedouro, com o nível da interface controlado. O gás passa pelo extrator de névoa, que segura as gotículas, se a velocidade do gás ficar abaixo do limite de Souders-Brown.',
+    fx:'v_t = g · d² · (ρ_w − ρ_o) / (18 · μ_o)      (Stokes, Re < 1)\nt_o = V_óleo / Q_óleo   ·   t_s = h_óleo / v_t\nseparou se t_s ≤ t_o   →   d_min = √(18·μ_o·h_óleo / (g·Δρ·t_o))\nv_gás,max = K · √((ρ_l − ρ_g) / ρ_g)            (Souders-Brown)',
+    kv:[['ρ óleo / água','850 / 1050 kg/m³ (fixos aqui)'],['μ da água','0,5 cP (a ~60 °C)'],['K de Souders-Brown','0,12 m/s, típico de vaso horizontal com extrator de malha [Verificar no critério de projeto]'],['Gás','Gás ideal (Z = 1), massa molar 20 kg/kmol: simplificação'],['Tempos de retenção','A API 12J traz faixas por grau API do óleo; use o critério do projeto']],ref:REF_SE},
+  info:{
+    sep_casco:{n:'Vaso (casco e tampos)',t:'Vaso de pressão horizontal com tampos elípticos 2:1. O comprimento dá o tempo de residência; o diâmetro dá a área para o gás e a altura das camadas.',kv:[['Projeto','Código de vasos de pressão (ASME VIII ou equivalente)']],ref:REF_SE},
+    sep_defl:{n:'Defletor de entrada',t:'Tira a quantidade de movimento da mistura que entra e faz a separação grosseira do gás. Evita que o jato agite as camadas.',kv:[],ref:REF_SE},
+    sep_coal:{n:'Placas coalescedoras',t:'Placas inclinadas: as gotas percorrem uma distância vertical pequena até a placa, se juntam e escorrem como gotas maiores.',kv:[],ref:REF_SE},
+    sep_vert:{n:'Vertedouro',t:'Placa que fixa o nível de óleo. O óleo transborda para a câmara de óleo; a água fica antes e sai pelo fundo.',kv:[],ref:REF_SE},
+    sep_nevoa:{n:'Extrator de névoa (malha)',t:'Malha de arame que captura gotículas de líquido arrastadas pelo gás. Acima da velocidade limite, o líquido é rearrastado e sai com o gás.',kv:[],ref:REF_SE},
+    sep_vortex:{n:'Quebra-vórtice',t:'Cruzeta sobre as saídas de líquido que impede a formação de vórtice e o arraste de gás para a linha de líquido.',kv:[],ref:REF_SE},
+    sep_bocal:{n:'Bocais e linhas',t:'Entrada da mistura (topo, à esquerda), saída de gás (topo, à direita), saída de água (fundo, antes do vertedouro) e saída de óleo (fundo da câmara de óleo).',kv:[],ref:REF_SE},
+    sep_psv:{n:'Válvula de segurança (PSV)',t:'Alivia para o flare se a pressão passar da pressão de ajuste. Última barreira contra sobrepressão.',kv:[],ref:'API 520/521 · genérico.'},
+    sep_inst:{n:'Controle de nível e pressão',t:'LC da interface manda na válvula de água; LC da câmara de óleo manda na válvula de óleo; PC no gás mantém a pressão do vaso. Os medidores de cada fase ficam a jusante dessas saídas.',kv:[],ref:'Genérico.'},
+    sep_sela:{n:'Selas',t:'Apoiam o vaso. Uma costuma ser fixa e a outra deslizante, para a dilatação.',kv:[],ref:'Genérico.'}},
+  calc(P){
+    const R=P.Dv/2,hI=clamp((P.hi/100+P.dI)*P.Dv,.02,.5*P.Dv),hL=.57*P.Dv+.02*P.Dv*(P.m-1),hO=hL-hI,Ls=.62*P.L;
+    const Aw=aseg(R,hI),Ao=aseg(R,hL)-Aw,Ag=Math.PI*R*R-aseg(R,hL);
+    const Qo=P.Q*(1-P.WLR/100)/86400*P.m,Qw=P.Q*P.WLR/100/86400*P.m;
+    const to=Ao*Ls/Math.max(Qo,1e-9),tw=Qw>0?Aw*Ls/Qw:Infinity,mu=P.mu/1000,dr=RHO_W-RHO_O,d=P.d50*1e-6;
+    const vt=G*d*d*dr/(18*mu),ts=hO/vt,dmin=Math.sqrt(18*mu*hO/(G*dr*to)),Rep=RHO_O*vt*d/mu;
+    const vr=G*d*d*dr/(18*MU_W/1000),dmino=Math.sqrt(18*MU_W/1000*hI/(G*dr*tw));
+    const Pa=P.Pop+1.01325,TK=P.T+273.15,Qgs=Qo*P.GOR,Qg=Qgs*(1.01325/Pa)*(TK/288.15),rg=Pa*1e5*MG/1000/(8.314*TK),vg=Qg/Math.max(Ag,1e-6),vmax=KSB*Math.sqrt((RHO_O-rg)/rg);
+    const frac=Phi(Math.log(dmin/d)/.5);
+    const R_={hI,hL,hO,Ls,to,tw,vt,ts,dmin,Rep,vg,vmax,rg,Qg,Qo,Qw,frac,uo:Qo/Math.max(Ao,1e-6),dmino,ok:ts<=to,gok:vg<=vmax};
+    R_.steps=[
+      ['Vazões de óleo e de água','Q_o = Q·(1−WLR) · Q_w = Q·WLR'+(P.m>1?' · ×'+nf(P.m,2)+' (golfada)':''),nf(Qo*3600,1)+' / '+nf(Qw*3600,1)+' m³/h'],
+      ['Espessura da camada de óleo','h_o = nível do óleo − interface = '+nf(hL,3)+' − '+nf(hI,3),nf(hO,3)+' m'],
+      ['Tempo de retenção do óleo','t_o = A_óleo · L_decant / Q_o = '+nf(Ao,3)+' · '+nf(Ls,2)+' / Q_o',nf(to/60,1)+' min',1],
+      ['Tempo de retenção da água','t_w = A_água · L_decant / Q_w',isFinite(tw)?nf(tw/60,1)+' min':'sem água'],
+      ['Velocidade de queda da gota d₅₀ (Stokes)','v_t = g·d²·Δρ / (18·μ_o) = 9,81·('+nf(P.d50,0)+'·10⁻⁶)²·'+nf(dr,0)+' / (18·'+nf(mu,4)+')',sig(vt*1000,3)+' mm/s'],
+      ['Tempo para atravessar o óleo','t_s = h_o / v_t',nf(ts/60,1)+' min'],
+      ['Menor gota de água separada','d_min = √(18·μ_o·h_o / (g·Δρ·t_o))',nf(dmin*1e6,0)+' µm',1],
+      ['Gotas da simulação que passam com o óleo','fração com d < d_min (log-normal, σ = 0,5)',nf(frac*100,1)+'%'],
+      ['Reynolds da gota','Re = ρ_o·v_t·d / μ_o',sig(Rep,3)],
+      ['Menor gota de óleo separada da água','d_min,o = √(18·μ_w·h_w / (g·Δρ·t_w))',isFinite(dmino)?nf(dmino*1e6,0)+' µm':'—'],
+      ['Gás nas condições do vaso','Q_g = Q_o·RGO·(p_std/p)·(T/T_std)',nf(Qg*3600,0)+' m³/h'],
+      ['Velocidade do gás','v_g = Q_g / A_gás',nf(vg,2)+' m/s'],
+      ['Velocidade limite (Souders-Brown)','v_max = K·√((ρ_l − ρ_g)/ρ_g), ρ_g = '+nf(rg,1)+' kg/m³',nf(vmax,2)+' m/s',1]];
+    R_.flags=[[R_.ok,R_.ok?'A gota d₅₀ chega à interface antes do vertedouro':'A gota d₅₀ não dá tempo: água sai com o óleo'],[R_.gok,R_.gok?'Gás abaixo do limite: o extrator de névoa segura as gotículas':'Gás acima do limite: arraste de líquido para a linha de gás'],[Rep<1,'Re da gota < 1: a lei de Stokes vale'],[P.dB<.12,P.dB>=.12?'LAH: nível alto na câmara de óleo':'Nível da câmara de óleo normal']];
+    R_.notes=['Modelo de decantação simplificado: escoamento uniforme, sem turbulência e sem a melhora das placas coalescedoras. Serve para entender as tendências, não para dimensionar.'];
+    return R_},
+  build(P,M){
+    const R=1,Lm=P.L/(P.Dv/2),x0=-Lm/2,x1=Lm/2,X=f=>x0+f*Lm;
+    const shell=clip(paint(0xc9ccc6,{roughness:.55})),inner=clip(paint(0x8f9497,{roughness:.8,clearcoat:0}));
+    let g=part('sep_casco');mesh(g,cylX(R,Lm,96),shell);
+    [[x0,-1],[x1,1]].forEach(([x,s])=>{const hd=new THREE.SphereGeometry(R,96,48,0,Math.PI*2,0,Math.PI/2);hd.rotateZ(-s*Math.PI/2);hd.scale(.5,1,1);mesh(g,hd,shell,V(x,0,0))});
+    mesh(g,new THREE.TorusGeometry(R,.015,8,96),shell,V(x0,0,0),[0,Math.PI/2,0]);mesh(g,new THREE.TorusGeometry(R,.015,8,96),shell,V(x1,0,0),[0,Math.PI/2,0]);
+    g=part('sep_sela',null,V(0,-.6,0));[X(.2),X(.8)].forEach(x=>{mesh(g,new THREE.BoxGeometry(.22,.5,1.5),M.grey,V(x,-1.2,0));mesh(g,new THREE.BoxGeometry(.5,.06,1.7),M.grey,V(x,-1.45,0));const c=new THREE.CylinderGeometry(1.03,1.03,.24,48,1,true,Math.PI*.6,Math.PI*.8);c.rotateZ(Math.PI/2);mesh(g,c,M.grey,V(x,0,0),[0,0,0])});
+    const xin=X(.07),xg=X(.95),xw=X(.72),xo=X(.88),xwo=X(.6);
+    g=part('sep_bocal',null,V(0,.5,0));
+    const nz=(x,yb,yt)=>{mesh(g,new THREE.CylinderGeometry(.15,.15,yt-yb,32),M.grey,V(x,(yb+yt)/2,0));mesh(g,new THREE.CylinderGeometry(.27,.27,.07,32),M.grey,V(x,yt,0))};
+    nz(xin,.85,1.35);tubeAlong(g,[V(xin,1.38,0),V(xin,1.7,0),V(xin-.4,1.85,0),V(xin-2.2,1.85,0)],.14,M.grey);
+    nz(xg,.85,1.35);tubeAlong(g,[V(xg,1.38,0),V(xg,1.75,0),V(xg+.4,1.9,0),V(xg+2.6,1.9,0)],.11,M.grey);
+    [[xwo,0x2b74c9],[xo,0xd9a21b]].forEach(([x])=>{mesh(g,new THREE.CylinderGeometry(.12,.12,.5,24),M.grey,V(x,-1.1,0));tubeAlong(g,[V(x,-1.3,0),V(x,-1.6,0),V(x+.4,-1.75,0),V(x+2.4,-1.75,0)],.1,M.grey)});
+    g=part('sep_defl',null,V(0,1.2,0));{const c=new THREE.CylinderGeometry(.45,.45,1.1,32,1,true,-Math.PI/2,Math.PI);mesh(g,c,M.steel,V(xin+.25,.35,0),[0,0,0])}
+    g=part('sep_coal',null,V(0,0,1.8));{const cm=new THREE.MeshPhysicalMaterial({color:0xd6dde3,metalness:.6,roughness:.35,transparent:true,opacity:.55,alphaMap:TX.chevron,side:THREE.DoubleSide,depthWrite:false});
+      for(let i=0;i<10;i++){const m=mesh(g,new THREE.PlaneGeometry(.75,1.4),cm,V(X(.25)+i*.06,-.35,0),[0,0,0]);m.rotation.set(0,Math.PI/2,0);m.rotateX(.0);m.rotation.z=.6;m.castShadow=false}
+      mesh(g,new THREE.BoxGeometry(.7,.06,1.5),M.steel,V(X(.25)+.28,.32,0));mesh(g,new THREE.BoxGeometry(.7,.06,1.5),M.steel,V(X(.25)+.28,-1,0)).scale.z=.6}
+    g=part('sep_vert',null,V(0,0,1.6));{const hw=.1;const sh=new THREE.Shape();const a0=Math.acos(hw/R);sh.absarc(0,0,.985,-Math.PI/2-(Math.PI/2-Math.asin(hw/.985))+Math.PI/2*0,0,false);
+      const s2=new THREE.Shape();const n=48,ya=hw;const pts=[];const th0=Math.asin(clamp(ya/.985,-1,1));for(let i=0;i<=n;i++){const th=lerp(Math.PI-th0,2*Math.PI+th0,i/n);pts.push(new THREE.Vector2(.985*Math.cos(th),.985*Math.sin(th)))}s2.setFromPoints(pts);
+      const ge=new THREE.ExtrudeGeometry(s2,{depth:.04,bevelEnabled:false});ge.rotateY(Math.PI/2);mesh(g,ge,M.steel,V(xw-.02,0,0))}
+    g=part('sep_nevoa',null,V(0,1.4,0));{const mm=new THREE.MeshStandardMaterial({color:0xbfc5c9,metalness:.7,roughness:.5,map:TX.mesh,bumpMap:TX.mesh,bumpScale:2});mesh(g,new THREE.BoxGeometry(.55,.22,1.1),mm,V(X(.86),.62,0));mesh(g,new THREE.BoxGeometry(.6,.03,1.15),M.steel,V(X(.86),.74,0));mesh(g,new THREE.BoxGeometry(.6,.03,1.15),M.steel,V(X(.86),.5,0))}
+    g=part('sep_vortex',null,V(0,-.5,1.2));[xwo,xo].forEach(x=>{mesh(g,new THREE.BoxGeometry(.4,.2,.03),M.steel,V(x,-.85,0));mesh(g,new THREE.BoxGeometry(.03,.2,.4),M.steel,V(x,-.85,0))});
+    g=part('sep_psv',null,V(0,1,0));const px=X(.5);mesh(g,new THREE.CylinderGeometry(.1,.1,.3,24),M.grey,V(px,1.12,0));mesh(g,new THREE.CylinderGeometry(.17,.17,.32,24),M.red,V(px,1.42,0));mesh(g,new THREE.CylinderGeometry(.08,.13,.5,24),M.red,V(px,1.8,0));mesh(g,new THREE.BoxGeometry(.4,.15,.15),M.red,V(px+.25,1.42,0));
+    g=part('sep_inst',null,V(0,0,1));const lt=(x,y0,y1)=>{mesh(g,new THREE.CylinderGeometry(.09,.09,y1-y0+.2,24),M.steel,V(x,(y0+y1)/2,1.25));[y0,y1].forEach(y=>mesh(g,new THREE.CylinderGeometry(.05,.05,.3,12),M.steel,V(x,y,1.1),[Math.PI/2,0,0]));mesh(g,new THREE.BoxGeometry(.28,.28,.2),M.blue,V(x,y1+.25,1.25))};
+    lt(X(.55),-.75,.1);lt(X(.82),-.8,-.05);
+    const valve=(x,y,z,col)=>{mesh(g,new THREE.BoxGeometry(.3,.22,.22),M.grey,V(x,y,z));mesh(g,new THREE.CylinderGeometry(.03,.03,.25,12),M.steel,V(x,y+.22,z));mesh(g,new THREE.SphereGeometry(.2,32,16,0,Math.PI*2,0,Math.PI/2),col,V(x,y+.34,z),[Math.PI,0,0]);mesh(g,new THREE.CylinderGeometry(.2,.2,.05,32),col,V(x,y+.34,z))};
+    valve(xg+1.4,1.9,0,M.green);valve(xwo+1.3,-1.75,0,M.green);valve(xo+1.3,-1.75,0,M.green);
+    /* líquidos: superfície interna recortada por planos de nível */
+    const inG=new THREE.CylinderGeometry(.982,.982,Lm,96,1,false);inG.rotateZ(-Math.PI/2);
+    const hdG=s=>{const h=new THREE.SphereGeometry(.982,64,32,0,Math.PI*2,0,Math.PI/2);h.rotateZ(-s*Math.PI/2);h.scale(.5,1,1);return h};
+    const pl={wTop:new THREE.Plane(V(0,-1,0),0),oTop:new THREE.Plane(V(0,-1,0),0),oBot:new THREE.Plane(V(0,1,0),0),bTop:new THREE.Plane(V(0,-1,0),0),xL:new THREE.Plane(V(-1,0,0),xw),xR:new THREE.Plane(V(1,0,0),-xw)};
+    const mkL=(col,op,planes)=>{const m=new THREE.MeshPhysicalMaterial({color:col,roughness:.08,metalness:0,transparent:true,opacity:op,clearcoat:1,side:THREE.DoubleSide,depthWrite:false});m.userData.pl=planes;m.clippingPlanes=planes;return m};
+    const wM=mkL(0x2b74c9,.5,[pl.wTop,pl.xL]),oM=mkL(0xc8901a,.62,[pl.oTop,pl.oBot,pl.xL]),bM=mkL(0xc8901a,.62,[pl.bTop,pl.xR]);
+    const liq=new THREE.Group();root.add(liq);
+    [wM,oM,bM].forEach(m=>{[inG,hdG(-1),hdG(1)].forEach((ge,k)=>{const me=new THREE.Mesh(ge,m);me.position.x=k===0?0:k===1?x0:x1;me.renderOrder=2;liq.add(me)})});
+    const surf=(m)=>{const me=new THREE.Mesh(new THREE.PlaneGeometry(1,1),m.clone());me.material.clippingPlanes=m===wM?[pl.xL]:m===oM?[pl.xL]:[pl.xR];me.rotation.x=-Math.PI/2;me.renderOrder=3;liq.add(me);return me};
+    const sW=surf(wM),sO=surf(oM),sB=surf(bM);
+    const fallT=canvasTex(64,256,(x,w,h)=>{for(let y=0;y<h;y+=16){x.fillStyle=y%32?'rgba(255,220,140,.9)':'rgba(200,140,30,.7)';x.fillRect(0,y,w,16)}},true);
+    const fall=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshStandardMaterial({color:0xe0a830,map:fallT,transparent:true,opacity:.8,side:THREE.DoubleSide,depthWrite:false}));fall.rotation.y=Math.PI/2;liq.add(fall);
+    /* partículas */
+    const ND=260,dW=dots(root,ND,.03,{emissive:0x0a1830}),dx=new Float32Array(ND),dy=new Float32Array(ND),dz=new Float32Array(ND),dd=new Float32Array(ND),dst=new Uint8Array(ND);
+    const NO=110,dO=dots(root,NO,.03,{emissive:0x2a1800}),ox=new Float32Array(NO),oy=new Float32Array(NO),oz=new Float32Array(NO),od=new Float32Array(NO);
+    const NG=140,dG=dots(root,NG,.035,{emissive:0x333333,transparent:true,opacity:.85}),gx=new Float32Array(NG),gy=new Float32Array(NG),gz=new Float32Array(NG);
+    const NM=150,dM=dots(root,NM,.02,{emissive:0x222222}),mx=new Float32Array(NM),my=new Float32Array(NM),mz=new Float32Array(NM),ms=new Uint8Array(NM);
+    for(let i=0;i<NG;i++){gx[i]=-99}for(let i=0;i<NM;i++){mx[i]=lerp(X(.12),X(.95),Math.random());my[i]=lerp(.25,.85,Math.random());mz[i]=lerp(-.6,.6,Math.random())}
+    const tagB=gaugeTag(g,V(X(.82),.3,1.4)),tagI=gaugeTag(g,V(X(.55),.4,1.4));
+    return{Lm,x0,x1,X,xin,xw,xo,xwo,xg,pl,wM,oM,bM,sW,sO,sB,fall,fallT,dW,dx,dy,dz,dd,dst,ND,dO,ox,oy,oz,od,NO,dG,gx,gy,gz,NG,dM,mx,my,mz,ms,NM,tagB,tagI,carry:0,sep:0,slug:-1}},
+  update(dt,t,P,R,c){
+    const k=2/P.Dv,yI=-1+R.hI*k,yL=-1+R.hL*k,yB=-1+(.3+P.dB)*2,xw=c.xw,chord=y=>Math.sqrt(Math.max(0,.982*.982-y*y));
+    c.pl.wTop.constant=yI;c.pl.oTop.constant=yL;c.pl.oBot.constant=-yI;c.pl.bTop.constant=yB;
+    const cutOn=S.cut?[cutPlane]:[];[c.wM,c.oM,c.bM].forEach(m=>{const want=m.userData.pl.length+cutOn.length;if(!m.clippingPlanes||m.clippingPlanes.length!==want){m.clippingPlanes=[...m.userData.pl,...cutOn];m.needsUpdate=true}});
+    const setS=(s,y,side)=>{const ch=chord(y);if(Math.abs((s.userData.y??-9)-y)>.002){s.userData.y=y;const pts=[];const xa=side<0?c.x0:xw,xb=side<0?xw:c.x1;
+        if(side<0){for(let i=0;i<=24;i++){const a=Math.PI/2+Math.PI*i/24;pts.push(new THREE.Vector2(c.x0+.5*ch*Math.cos(a),ch*Math.sin(a)))}pts.push(new THREE.Vector2(xw,-ch),new THREE.Vector2(xw,ch))}
+        else{pts.push(new THREE.Vector2(xw,ch),new THREE.Vector2(xw,-ch));for(let i=0;i<=24;i++){const a=-Math.PI/2+Math.PI*i/24;pts.push(new THREE.Vector2(c.x1+.5*ch*Math.cos(a),ch*Math.sin(a)))}}
+        s.geometry.dispose();s.geometry=new THREE.ShapeGeometry(new THREE.Shape(pts))}
+      s.position.set(0,y,0);const cp=s.material.clippingPlanes;const want=1+(S.cut?1:0);if(cp.length!==want){s.material.clippingPlanes=S.cut?[cp[0],cutPlane]:[cp[0]];s.material.needsUpdate=true}};
+    setS(c.sW,yI,-1);setS(c.sO,yL,-1);setS(c.sB,yB,1);
+    c.fall.scale.set(2*chord(.1)*.95,Math.max(.01,.1-yB),1);c.fall.position.set(xw+.04,(.1+yB)/2,0);c.fallT.offset.y-=dt*1.5;c.fall.visible=S.fen;
+    /* golfada */
+    if(c.slug>=0){const s=t-c.slug;P.m=1+2.5*Math.exp(-(((s-5)/3.5)**2));P.dI=.07*(P.m-1)/2.5*(s>3?1:s/3);P.dB=.16*Math.exp(-(((s-8)/5)**2));if(s>22){c.slug=-1;P.m=1;P.dI=0;P.dB=0}if(!c._r||t-c._r>.25){c._r=t;refresh(true)}}
+    const ts=clamp(R.to/14,1,3000);const vis=S.fen?1:0;
+    /* gotas de água no óleo */
+    const xs=c.X(.36),Lx=xw-xs,ux=Lx/14*(R.to/ts/(R.to/14))*(ts/ts),uxm=Lx/(R.to/ts);
+    for(let i=0;i<c.ND;i++){if(c.dst[i]===0||c.dx[i]===0){c.dx[i]=xs+Math.random()*.2;c.dy[i]=lerp(yI+.02,yL-.02,Math.random());c.dz[i]=lerp(-.6,.6,Math.random());c.dd[i]=P.d50*Math.exp(.5*(Math.sqrt(-2*Math.log(Math.random()+1e-9))*Math.cos(6.283*Math.random())));c.dst[i]=1}
+      const d=c.dd[i]*1e-6,vt=G*d*d*(RHO_W-RHO_O)/(18*P.mu/1000)*k*ts;
+      if(c.dst[i]===1){c.dx[i]+=uxm*dt*P.m;c.dy[i]-=vt*dt;if(c.dy[i]<=yI){c.dst[i]=2;c.sep++}else if(c.dx[i]>=xw){c.dst[i]=3;c.carry++}}
+      else if(c.dst[i]===2){c.dy[i]-=.25*dt;if(c.dy[i]<-.95)c.dst[i]=0}
+      else if(c.dst[i]===3){c.dx[i]+=.4*dt;c.dy[i]=Math.max(yB,c.dy[i]-.8*dt);if(c.dx[i]>xw+.6)c.dst[i]=0}
+      const col=c.dst[i]===3?[1,.25,.2]:c.dst[i]===2?[.35,.6,1]:[.3,.55,1],sc=clamp(c.dd[i]/P.d50,.4,2.2)*vis;setDotC(c.dW,i,c.dx[i],c.dy[i],c.dz[i],sc,...col)}
+    flushDots(c.dW);
+    /* gotas de óleo na água */
+    for(let i=0;i<c.NO;i++){if(c.ox[i]===0||c.oy[i]>=yI){c.ox[i]=lerp(xs,xw-.3,Math.random());c.oy[i]=lerp(-.95,yI-.05,Math.random());c.oz[i]=lerp(-.55,.55,Math.random());c.od[i]=P.d50*.8*Math.exp(.5*Math.random())}
+      const d=c.od[i]*1e-6,vr=G*d*d*(RHO_W-RHO_O)/(18*MU_W/1000)*k*ts;c.oy[i]+=Math.min(vr,1.5)*dt;c.ox[i]+=uxm*.6*dt;if(c.ox[i]>xw-.05)c.ox[i]=0;setDotC(c.dO,i,c.ox[i],c.oy[i],c.oz[i],.8*vis,1,.75,.25)}
+    flushDots(c.dO);
+    /* bolhas de gás saindo da mistura na entrada */
+    for(let i=0;i<c.NG;i++){if(c.gx[i]<-50||c.gy[i]>yL){c.gx[i]=lerp(c.xin+.1,c.X(.3),Math.random()**2);c.gy[i]=lerp(-.9,yL-.05,Math.random());c.gz[i]=lerp(-.6,.6,Math.random())}c.gy[i]+=(.6+.5*Math.random())*dt*(P.GOR>0?1:0);setDotC(c.dG,i,c.gx[i],c.gy[i],c.gz[i],(P.GOR>0?1:0)*vis,.95,.97,1)}
+    flushDots(c.dG);
+    /* névoa no gás e extrator */
+    const gv=clamp(R.vg/R.vmax,.15,2.5)*.9,xm=c.X(.86);
+    for(let i=0;i<c.NM;i++){c.mx[i]+=gv*dt;c.my[i]+=(Math.sin(t*3+i)*.05-.02*(c.ms[i]?0:1))*dt;if(c.mx[i]>xm-.28&&c.mx[i]<xm+.28&&c.my[i]>.5&&c.my[i]<.74&&!c.ms[i]){if(R.gok){c.mx[i]=c.X(.12);c.my[i]=lerp(Math.max(yL,.2)+.05,.85,Math.random())}else c.ms[i]=1}
+      if(c.mx[i]>c.xg){c.mx[i]=c.X(.12);c.my[i]=lerp(Math.max(yL,.2)+.05,.85,Math.random());c.ms[i]=0}
+      if(c.mx[i]>xm-.3&&c.my[i]<.5&&!c.ms[i])c.my[i]+=.6*dt;
+      const col=c.ms[i]?[1,.3,.25]:[.85,.9,.95];setDotC(c.dM,i,c.mx[i],c.my[i],c.mz[i],vis*(c.my[i]>yL?1:0),...col)}
+    flushDots(c.dM);
+    if(!c._g||t-c._g>.3){c._g=t;c.tagB.textContent='LC óleo '+nf((.3+P.dB)*100,0)+'%'+(P.dB>=.12?' · LAH':'');c.tagB.className='gauge'+(P.dB>=.12?' al':'');c.tagI.textContent='LC interface '+nf(R.hI/P.Dv*100,0)+'%';c.tagI.className='gauge'+(P.dI>.03?' lo':'')}
+    c.ts=ts},
+  graph(g,P,R,c){const{x,w,h}=g,b={l:52,t:12,w:w-64,h:h-52},lx=[Math.log10(20),Math.log10(3000)],ly=[0,Math.log10(1e6)];
+    x.strokeStyle='#4a2f3c';x.strokeRect(b.l,b.t,b.w,b.h);x.font='11px Sora';x.fillStyle='#b9a9b2';x.textAlign='center';[20,50,100,200,500,1000,2000].forEach(d=>{const px=b.l+(Math.log10(d)-lx[0])/(lx[1]-lx[0])*b.w;x.fillText(d,px,b.t+b.h+13)});x.fillText('tamanho da gota de água (µm, log)',b.l+b.w/2,b.t+b.h+26);
+    x.textAlign='right';[[1,'1 s'],[60,'1 min'],[3600,'1 h'],[86400,'1 dia']].forEach(([s,t])=>{const py=b.t+b.h-(Math.log10(s)-ly[0])/(ly[1]-ly[0])*b.h;x.fillText(t,b.l-4,py+4);x.strokeStyle='rgba(74,47,60,.5)';x.beginPath();x.moveTo(b.l,py);x.lineTo(b.l+b.w,py);x.stroke()});
+    const PX=d=>b.l+(Math.log10(d)-lx[0])/(lx[1]-lx[0])*b.w,PY=s=>b.t+b.h-(clamp(Math.log10(s),ly[0],ly[1])-ly[0])/(ly[1]-ly[0])*b.h;
+    x.strokeStyle='#7ee0c3';x.lineWidth=2.5;x.beginPath();for(let i=0;i<=120;i++){const d=10**lerp(lx[0],lx[1],i/120),vt=G*(d*1e-6)**2*(RHO_W-RHO_O)/(18*P.mu/1000),ts=R.hO/vt;i?x.lineTo(PX(d),PY(ts)):x.moveTo(PX(d),PY(ts))}x.stroke();
+    x.strokeStyle='#ffe066';x.setLineDash([5,4]);x.beginPath();x.moveTo(b.l,PY(R.to));x.lineTo(b.l+b.w,PY(R.to));x.stroke();x.setLineDash([]);
+    label(x,'retenção do óleo t_o = '+nf(R.to/60,1)+' min',b.l+b.w-4,PY(R.to)-6,'#ffe066','right');
+    label(x,'tempo para a gota atravessar o óleo',b.l+6,b.t+14,'#7ee0c3');
+    const dm=R.dmin*1e6;if(dm>20&&dm<3000){x.fillStyle='#ff8a8f';x.beginPath();x.arc(PX(dm),PY(R.to),5,0,7);x.fill();label(x,'d_min '+nf(dm,0)+' µm',PX(dm)>b.l+b.w-110?PX(dm)-8:PX(dm)+8,PY(R.to)+16,'#ff8a8f',PX(dm)>b.l+b.w-110?'right':'left')}
+    x.fillStyle='rgba(255,90,95,.08)';x.fillRect(b.l,b.t,Math.max(0,PX(clamp(dm,20,3000))-b.l),b.h);label(x,'passam com o óleo',b.l+6,b.t+b.h-8,'#ff8a8f')},
+  evt:{label:'Golfada',run(P,c){c.slug=performance.now()/1000;return 'Golfada: a vazão de entrada triplica por alguns segundos. Os níveis sobem, o tempo de retenção cai e mais água passa com o óleo.'}}
+});
+
+/* ===================== montagem do equipamento ===================== */
+let M=null,ctx=null,RES=null;
+function dispose(o){o.traverse(m=>{if(m.geometry)m.geometry.dispose()});tags.forEach(t=>t.d.remove());gauges.forEach(d=>d.remove());gauges=[]}
+function setEq(i,keepView){
+  const rot=world.rotation.clone(),sc=world.scale.x,pos=world.position.clone();
+  if(root){dispose(root);world.remove(root)}
+  parts=[];pick=[];tags=[];clipMats.clear();S.sel=null;S.hover=null;
+  S.eq=(i+EQS.length)%EQS.length;cur=EQS[S.eq];setSt('');root=new THREE.Group();world.add(root);M=mats();
+  world.rotation.set(0,0,0);world.scale.setScalar(1);world.position.set(0,0,0);world.updateMatrixWorld(true);
+  RES=cur.calc(cur.P);ctx=cur.build(cur.P,M);
+  parts.forEach(p=>p.userData.home.copy(p.position));
+  /* um nome por peça, no topo da caixa da peça */
+  const seen=new Set();root.updateMatrixWorld(true);
+  for(const p of parts){const id=p.userData.part;if(seen.has(id)||!cur.info[id])continue;seen.add(id);const b=new THREE.Box3().setFromObject(p);if(b.isEmpty())continue;const c=b.getCenter(V(0,0,0));const lp=p.worldToLocal(V(c.x,b.max.y+.12,c.z));tag(p,cur.info[id].n,lp)}
+  if(keepView){world.rotation.copy(rot);world.scale.setScalar(sc);world.position.copy(pos)}else{world.rotation.set(-.12,-.5,0)}
+  if(!keepView){S.cut=cur.id==='SEP';tog('bCut',S.cut)}
+  applyClip();showTags();
+  $('ttl').textContent=cur.name;$('sub').textContent=cur.sub+' · geometria ilustrativa';$('bEq').textContent='Equipamento: '+cur.name;$('bEvt').textContent='Evento: '+cur.evt.label;
+  if(!keepView)fit();renderPane();
+}
+let rbT=0;function rebuildSoon(){clearTimeout(rbT);rbT=setTimeout(()=>setEq(S.eq,true),60)}
+function fit(){parts.forEach(p=>p.position.copy(p.userData.home).addScaledVector(p.userData.ex,S.exp));world.updateMatrixWorld(true);const box=new THREE.Box3().setFromObject(root),sph=box.getBoundingSphere(new THREE.Sphere());const d=sph.radius/Math.sin(camera.fov*Math.PI/360)*(W<900?1.1:.78);
+  controls.target.copy(sph.center).add(V(W>900?sph.radius*.16:0,W>900?0:-sph.radius*.3,0));camera.position.copy(controls.target).add(V(.35,.32,1).normalize().multiplyScalar(d));camera.near=d/100;camera.far=d*20;camera.updateProjectionMatrix();controls.update();
+  floor.position.y=box.min.y-.01;const r=sph.radius*1.6;Object.assign(key.shadow.camera,{left:-r,right:r,top:r,bottom:-r,near:.1,far:r*6});key.shadow.camera.updateProjectionMatrix();key.position.copy(sph.center).add(V(.5,1.2,.7).multiplyScalar(r*1.8));key.target.position.copy(sph.center)}
+function showTags(){tags.forEach(t=>{t.o.visible=S.tags;t.d.classList.toggle('sel',t.id===S.sel)})}
+
+/* ===================== painel ===================== */
+function refresh(soft){RES=cur.calc(cur.P);if(S.tab==='calc')renderCalc()}
+function renderCalc(){const el=$('calcOut');if(!el)return;const R=RES;
+  el.innerHTML=R.steps.map(([n,f,v,hi])=>`<div class="step${hi?' hi':''}"><span class="n">${esc(n)}</span><span class="v">${esc(v)}</span><span class="f">${esc(f)}</span></div>`).join('')+
+  '<h3>Validade e condição</h3>'+R.flags.map(([ok,t])=>`<div class="flag ${ok?'ok':'bad'}"><i>${ok?'✓':'✕'}</i><span>${esc(t)}</span></div>`).join('')+
+  (R.notes||[]).map(n=>`<div class="note">${esc(n)}</div>`).join('');
+  for(const[k]of cur.ctl){const o=$('o_'+k),i=$('c_'+k);if(o&&i&&+i.value!==cur.P[k]){i.value=cur.P[k]}if(o)o.textContent=cur.ctl.find(c=>c[0]===k)[5](cur.P[k])}}
+function renderPane(){
+  ['tCalc','tHow','tPart'].forEach(id=>$(id).setAttribute('aria-pressed',({tCalc:'calc',tHow:'how',tPart:'part'})[id]===S.tab));
+  const p=$('pane');
+  if(S.tab==='calc'){
+    p.innerHTML=`<h2>${esc(cur.name)}</h2><div class="small">${esc(cur.sub)}</div>
+      <div class="chips">${cur.presets.filter(x=>x[1]).map(([n],i)=>`<button class="air" data-pre="${i}">${esc(n)}</button>`).join('')}</div>
+      <canvas id="graph"></canvas>
+      ${cur.ctl.map(([k,l,mn,mx,st,f])=>`<div class="ctl"><label for="c_${k}">${esc(l)}<output id="o_${k}">${f(cur.P[k])}</output></label><input type="range" class="airslider" id="c_${k}" min="${mn}" max="${mx}" step="${st}" value="${cur.P[k]}" data-k="${k}"></div>`).join('')}
+      <h3>Cálculo ao vivo</h3><div id="calcOut"></div>`;
+    p.querySelectorAll('[data-pre]').forEach(b=>b.onclick=()=>{const pr=cur.presets.filter(x=>x[1])[+b.dataset.pre][1];const rb=cur.rebuild.some(k=>k in pr&&pr[k]!==cur.P[k]);Object.assign(cur.P,pr);if(rb)rebuildSoon();refresh();setSt(b.textContent)});
+    p.querySelectorAll('input[data-k]').forEach(i=>i.oninput=()=>{const k=i.dataset.k;cur.P[k]=+i.value;if(cur.rebuild.includes(k))rebuildSoon();refresh()});
+    renderCalc();
+  }else if(S.tab==='how'){const h=cur.how;
+    p.innerHTML=`<h2>${esc(cur.name)}</h2><p>${esc(h.t)}</p><div class="fx">${esc(h.fx)}</div><div class="kv">${h.kv.map(([a,b])=>`<b>${esc(a)}</b><span>${esc(b)}</span>`).join('')}</div><p class="ref">${esc(h.ref)}</p>`;
+  }else{const I=S.sel&&cur.info[S.sel];
+    p.innerHTML=I?`<h2>${esc(I.n)}</h2><p>${esc(I.t)}</p>${I.kv.length?`<div class="kv">${I.kv.map(([a,b])=>`<b>${esc(a)}</b><span>${esc(b)}</span>`).join('')}</div>`:''}<p class="ref">${esc(I.ref)}</p>`:
+      `<h2>Peças</h2><p class="small">Clique numa peça (ou aponte o indicador e segure) para abrir a ficha.</p><div class="chips">${Object.keys(cur.info).map(id=>`<button class="air" data-part="${id}">${esc(cur.info[id].n)}</button>`).join('')}</div>`;
+    p.querySelectorAll('[data-part]').forEach(b=>b.onclick=()=>select(b.dataset.part));}
+}
+function select(id){S.sel=id;S.tab='part';renderPane();highlight();showTags();setSt(cur.info[id]?.n||'')}
+function highlight(){parts.forEach(p=>{const id=p.userData.part,on=id===S.sel?.35:id===S.hover?.18:0;p.userData.mats.forEach(m=>{if(m.emissive&&!m.userData.liq)m.emissive.setRGB(on,on*.55,on*.2)})})}
+function tog(id,v){$(id).setAttribute('aria-pressed',v)}
+$('tCalc').onclick=()=>{S.tab='calc';renderPane()};$('tHow').onclick=()=>{S.tab='how';renderPane()};$('tPart').onclick=()=>{S.tab='part';renderPane()};
+$('bEq').onclick=()=>setEq(S.eq+1);
+$('bExp').onclick=()=>{S.exp=S.exp?0:1;tog('bExp',!!S.exp);fit()};
+$('bCut').onclick=()=>{S.cut=!S.cut;tog('bCut',S.cut);applyClip()};
+$('bFen').onclick=()=>{S.fen=!S.fen;tog('bFen',S.fen)};
+$('bTags').onclick=()=>{S.tags=!S.tags;tog('bTags',S.tags);showTags()};
+$('bFit').onclick=()=>{world.rotation.set(-.12,-.5,0);world.scale.setScalar(1);world.position.set(0,0,0);fit()};
+$('bEvt').onclick=()=>{const m=cur.evt.run(cur.P,ctx);if(cur.rebuild.some(k=>k==='worn'||k==='wear'))rebuildSoon();refresh();setSt(m);flashMsg(m)};
+$('bBack').onclick=()=>{location.href='../'};
+$('bLock').onclick=()=>setLock(!S.locked,'');
+function setLock(v){S.locked=v;if(!v)lastManip=performance.now();$('bLock').textContent=v?'Destravar':'Travar';$('bLock').setAttribute('aria-pressed',v);const b=$('lockB');b.hidden=S.input!=='cam';b.className=v?'lk':'un';b.textContent=v?'Travado: só aponta e seleciona':'Destravado: pinça gira e amplia';hint()}
+let msgT=0;function flashMsg(m){$('hint').textContent=m;msgT=performance.now()+5000}
+function hint(){if(performance.now()<msgT)return;$('hint').textContent=S.input==='cam'?(S.locked?'Travado: aponte e segure numa peça. Joinha destrava':'Pinça + arrastar gira · duas mãos em pinça ampliam')+' · paz explode · três dedos corta · chifres liga o fenômeno':'Arraste para girar · roda para ampliar · clique numa peça para ver a ficha · mova as barras e veja a conta e a cena mudarem juntas'}
+
+/* ===================== mouse ===================== */
+const ray=new THREE.Raycaster();
+function partAt(x,y){ray.setFromCamera(V(x/W*2-1,-(y/H)*2+1,0),camera);const hits=ray.intersectObjects(pick.filter(m=>isVis(m)),false);for(const h of hits){let o=h.object;while(o&&!o.userData.part)o=o.parent;if(!o)continue;if(S.cut&&o.userData.mats.some(m=>clipMats.has(m))&&cutPlane.distanceToPoint(h.point)<0)continue;if(cur.info[o.userData.part])return o.userData.part}return null}
+function isVis(m){let o=m;while(o){if(!o.visible)return false;o=o.parent}return true}
+let downXY=null;
+renderer.domElement.addEventListener('pointerdown',e=>{downXY=[e.clientX,e.clientY]});
+renderer.domElement.addEventListener('pointerup',e=>{if(downXY&&Math.hypot(e.clientX-downXY[0],e.clientY-downXY[1])<6){const id=partAt(e.clientX,e.clientY);if(id)select(id)}downXY=null});
+renderer.domElement.addEventListener('pointermove',e=>{if(S.input==='cam')return;const id=partAt(e.clientX,e.clientY);if(id!==S.hover){S.hover=id;highlight();renderer.domElement.style.cursor=id?'pointer':''}});
+
+/* esconde nomes que ficam um em cima do outro (prioridade: peça selecionada, depois ordem de criação) */
+function declutter(){if(!S.tags)return;const boxes=[];for(const d of gauges){const r=d.getBoundingClientRect();if(r.width)boxes.push(r)}const list=[...tags].sort((a,b)=>(b.id===S.sel)-(a.id===S.sel));
+  for(const t of list){t.d.style.visibility='';const r=t.d.getBoundingClientRect();if(!r.width)continue;const hit=boxes.some(b=>r.left<b.right+4&&r.right>b.left-4&&r.top<b.bottom+2&&r.bottom>b.top-2);if(hit)t.d.style.visibility='hidden';else boxes.push(r)}
+}
+
+/* ===================== mãos (MediaPipe) ===================== */
+const vid=$('vid'),ov=$('ov'),oc=ov.getContext('2d');
+function sizeOv(){const d=Math.min(devicePixelRatio||1,2);ov.width=W*d;ov.height=H*d;ov.style.width=W+'px';ov.style.height=H+'px';oc.setTransform(d,0,0,d,0,0)}sizeOv();
+let hl=null,stream=null,hands=[],lastVT=-1,frames=0,fpsT=0,fps=0,lastSeen=0,delegate='GPU';
+const MODEL='https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
+const opt=d=>({baseOptions:{modelAssetPath:MODEL,delegate:d},runningMode:'VIDEO',numHands:2,minHandDetectionConfidence:.5,minHandPresenceConfidence:.5,minTrackingConfidence:.5});
+const len=(a,b)=>Math.hypot(b.x-a.x,b.y-a.y);
+class OE{constructor(mc=1.4,b=.015,dc=1){this.mc=mc;this.b=b;this.dc=dc;this.y=null;this.dy=0;this.t=0}al(c,dt){const r=2*Math.PI*c*dt;return r/(r+1)}f(v,t){if(this.y==null){this.y=v;this.t=t;return v}const dt=Math.max(1e-3,(t-this.t)/1000);this.t=t;const dv=(v-this.y)/dt;this.dy+=this.al(this.dc,dt)*(dv-this.dy);this.y+=this.al(this.mc+this.b*Math.abs(this.dy),dt)*(v-this.y);return this.y}}
+const filt={},F=k=>filt[k]||(filt[k]=new OE(cfg.smooth));
+const BONES=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[0,17],[17,18],[18,19],[19,20]];
+function vrect(){const vw=vid.videoWidth||16,vh=vid.videoHeight||9,sc=(vid.classList.contains('cover')?Math.max:Math.min)(W/vw,H/vh),dw=vw*sc,dh=vh*sc;return{dw,dh,ox:(W-dw)/2,oy:(H-dh)/2}}
+const mapLm=l=>{const r=vrect();return{x:r.ox+(S.mirror?1-l.x:l.x)*r.dw,y:r.oy+l.y*r.dh}};
+const pinchSt={},air={},gst={},dwell={},pinT={};let two=null,one={},lastManip=0;
+const ext=(Q,t,p)=>len(Q[0],Q[t])>len(Q[0],Q[p])*1.12;
+function classify(h){const Q=h.pts,sz=len(Q[0],Q[9])||1,I=ext(Q,8,6),Mi=ext(Q,12,10),R=ext(Q,16,14),K=ext(Q,20,18),T=len(Q[4],Q[5])/sz>.75&&len(Q[0],Q[4])>len(Q[0],Q[3]);
+  if(T&&!I&&!Mi&&!R&&!K&&Q[4].y<Q[5].y-sz*.3)return'joinha';if(!I&&!Mi&&!R&&!K&&!T)return'punho';if(I&&Mi&&!R&&!K)return'paz';if(I&&Mi&&R&&!K)return'tres';if(I&&!Mi&&!R&&K)return'chifre';if(I&&Mi&&R&&K&&T)return'aberta';if(I&&!Mi&&!R&&!K)return'aponta';return null}
+const GN={joinha:'Joinha',paz:'Paz',tres:'Três dedos',chifre:'Chifres',aberta:'Mão aberta',punho:'Mão fechada'};
+const ACT={none:'Nada',lock:'Travar / destravar',exp:'Explodir / montar',cut:'Corte',fen:'Fenômeno',fit:'Centralizar',tags:'Nomes',eq:'Próximo equipamento',evt:'Evento'};
+const ABTN={lock:'bLock',exp:'bExp',cut:'bCut',fen:'bFen',fit:'bFit',tags:'bTags',eq:'bEq',evt:'bEvt'};
+function doAct(a){if(ABTN[a])$(ABTN[a]).click()}
+const gHold=g=>g==='aberta'?cfg.tGest+300:g==='punho'?Math.max(300,cfg.tGest-200):cfg.tGest;
+function nearAir(p,max){let best=null,bd=max;for(const b of document.querySelectorAll('.air,.airslider')){const r=b.getBoundingClientRect();if(!r.width)continue;const d=Math.hypot(Math.max(r.left-p.x,0,p.x-r.right),Math.max(r.top-p.y,0,p.y-r.bottom));if(d<bd){bd=d;best=b}}return best}
+function camFrame(now){
+  if(!hl||vid.readyState<2||vid.currentTime===lastVT)return;lastVT=vid.currentTime;
+  let res;try{res=hl.detectForVideo(vid,now)}catch(e){return}
+  frames++;hands=[];const hd=res.handedness||[],same=hd.length===2&&hd[0]?.[0]?.categoryName===hd[1]?.[0]?.categoryName;
+  res.landmarks.forEach((lm,i)=>{const id=(hd[i]?.[0]?.categoryName||'H')+(same?i:'');const Pf=k=>{const p=mapLm(lm[k]);return{x:F(id+k+'x').f(p.x,now),y:F(id+k+'y').f(p.y,now)}};
+    const h={id,pts:lm.map(mapLm),thumb:Pf(4),idx:Pf(8),w:Pf(0),m:Pf(9)};const pd=len(h.thumb,h.idx)/(len(h.w,h.m)||1);h.pd=pd;h.pinch=pinchSt[id]?pd<cfg.pOff:pd<cfg.pOn;pinchSt[id]=h.pinch;h.pm={x:(h.thumb.x+h.idx.x)/2,y:(h.thumb.y+h.idx.y)/2};hands.push(h)});
+  if(hands.length)lastSeen=now;
+  handsLogic(now);
+}
+function handsLogic(now){
+  const aimed=new Set();
+  for(const h of hands){
+    const st=air[h.id]||(air[h.id]={el:null,t0:0,done:false,pin:false,drag:null});
+    const el=document.elementFromPoint(h.idx.x,h.idx.y)?.closest?.('.air,.airslider')||nearAir(h.idx,cfg.magnet);
+    const edge=h.pinch&&!st.pin;st.pin=h.pinch;
+    if(st.drag){if(!h.pinch||!st.drag.isConnected)st.drag=null;else{const r=st.drag.getBoundingClientRect(),f=clamp((h.idx.x-r.left)/r.width,0,1),mn=+st.drag.min,mx=+st.drag.max,sp=+st.drag.step||1;const v=Math.round((mn+f*(mx-mn))/sp)*sp;if(+st.drag.value!==v){st.drag.value=v;st.drag.dispatchEvent(new Event('input'))}}h.ui=true;continue}
+    if(el&&el.classList.contains('airslider')){h.ui=true;if(edge)st.drag=el;continue}
+    if(el!==st.el){st.el=el;st.t0=now;st.done=false}
+    h.ui=!!el;h.air=0;
+    if(el&&!st.done){if(now-st.t0>=cfg.tBtn||edge){st.done=true;el.click()}else{h.air=(now-st.t0)/cfg.tBtn;aimed.add(el);el.classList.add('aim');el.style.setProperty('--p',(h.air*100|0)+'%')}}
+  }
+  for(const e of document.querySelectorAll('.aim'))if(!aimed.has(e)){e.classList.remove('aim');e.style.removeProperty('--p')}
+  for(const h of hands){if(h.ui||h.pinch){h.g=null;continue}const g=classify(h);const st=gst[h.id]||(gst[h.id]={g:null,t0:0,done:false});if(g!==st.g){st.g=g;st.t0=now;st.done=false}h.g=g;h.gp=0;
+    const act=g&&cfg.gmap[g];if(act&&act!=='none'&&!st.done){if(now-st.t0>=gHold(g)){st.done=true;doAct(act);flash(GN[g]+' → '+ACT[act],h.w)}else h.gp=(now-st.t0)/gHold(g)}}
+  for(const h of hands){if(h.pinch&&!h.ui){pinT[h.id]=pinT[h.id]||now}else delete pinT[h.id]}
+  const pin=S.locked?[]:hands.filter(h=>h.pinch&&!h.ui&&now-pinT[h.id]>=cfg.tStart);
+  if(pin.length)lastManip=now;
+  if(!S.locked&&cfg.autoLock>0&&!hands.some(h=>h.pinch)&&now-lastManip>cfg.autoLock*1000)setLock(true);
+  if(pin.length===2){const d=len(pin[0].pm,pin[1].pm),mid={x:(pin[0].pm.x+pin[1].pm.x)/2,y:(pin[0].pm.y+pin[1].pm.y)/2};
+    if(!two)two={d0:d,s0:world.scale.x,m0:mid,p0:world.position.clone()};
+    world.scale.setScalar(clamp(two.s0*Math.pow(d/two.d0,cfg.kZoom),.2,6));
+    const dist=camera.position.distanceTo(controls.target),k=cfg.kMove*2*dist*Math.tan(camera.fov*Math.PI/360)/H;
+    const right=V(1,0,0).applyQuaternion(camera.quaternion),up=V(0,1,0).applyQuaternion(camera.quaternion);
+    world.position.copy(two.p0).addScaledVector(right,(mid.x-two.m0.x)*k).addScaledVector(up,-(mid.y-two.m0.y)*k);one={}}
+  else{two=null;
+    for(const h of pin){const o=one[h.id];if(o){world.rotation.y+=(h.pm.x-o.x)*.008*cfg.kRot;world.rotation.x=clamp(world.rotation.x+(h.pm.y-o.y)*.006*cfg.kRot,-1.3,1.3)}one[h.id]={x:h.pm.x,y:h.pm.y}}
+    for(const k in one)if(!pin.some(h=>h.id===k))delete one[k]}
+  let hov=null;for(const h of hands){if(h.pinch||h.ui||(h.g&&h.g!=='aponta')||(S.locked&&!cfg.selLocked))continue;const id=partAt(h.idx.x,h.idx.y);h.part=id;if(id){hov=id;const dw=dwell[h.id]||(dwell[h.id]={id:null,t0:0,done:false});if(dw.id!==id){dw.id=id;dw.t0=now;dw.done=false}h.dp=dw.done?0:Math.min(1,(now-dw.t0)/cfg.tSel);if(!dw.done&&now-dw.t0>cfg.tSel){dw.done=true;select(id)}}else delete dwell[h.id]}
+  if(hov!==S.hover){S.hover=hov;highlight()}
+}
+let fl=null;function flash(t,p){fl={t,x:p.x,y:p.y,t0:performance.now()}}
+function drawHands(now){
+  oc.clearRect(0,0,W,H);if(S.input!=='cam')return;
+  for(const h of hands){oc.lineWidth=3;oc.strokeStyle='rgba(255,255,255,.7)';oc.beginPath();for(const[i,j] of BONES){oc.moveTo(h.pts[i].x,h.pts[i].y);oc.lineTo(h.pts[j].x,h.pts[j].y)}oc.stroke();
+    oc.beginPath();oc.arc(h.pm.x,h.pm.y,h.pinch?14:9,0,7);oc.fillStyle=h.pinch?'#ff5a5f':'rgba(255,90,95,.45)';oc.fill();
+    oc.beginPath();oc.arc(h.idx.x,h.idx.y,10,0,7);oc.lineWidth=3;oc.strokeStyle='#ff5a5f';oc.stroke();
+    if(h.dp>0){oc.beginPath();oc.arc(h.idx.x,h.idx.y,18,-Math.PI/2,-Math.PI/2+h.dp*2*Math.PI);oc.lineWidth=5;oc.strokeStyle='#7ee0c3';oc.stroke();oc.font='600 14px Sora,sans-serif';oc.textAlign='center';oc.lineWidth=4;oc.strokeStyle='rgba(0,0,0,.7)';const t=cur.info[h.part]?.n||'';oc.strokeText(t,h.idx.x,h.idx.y-28);oc.fillStyle='#fff';oc.fillText(t,h.idx.x,h.idx.y-28)}
+    if(h.gp>0){oc.beginPath();oc.arc(h.w.x,h.w.y,30,-Math.PI/2,-Math.PI/2+h.gp*2*Math.PI);oc.lineWidth=7;oc.strokeStyle='#ffe066';oc.stroke()}}
+  if(fl&&now-fl.t0<1200){oc.font='800 22px Sora,sans-serif';oc.textAlign='center';oc.globalAlpha=1-(now-fl.t0)/1200;oc.lineWidth=5;oc.strokeStyle='rgba(0,0,0,.7)';oc.strokeText(fl.t,fl.x,fl.y-40);oc.fillStyle='#ffe066';oc.fillText(fl.t,fl.x,fl.y-40);oc.globalAlpha=1}
+  if(now-fpsT>1000){fps=frames;frames=0;fpsT=now;if(hl)setSt((now-lastSeen>2500?'Não vejo suas mãos · ':'Mãos: '+hands.length+' · ')+fps+' qps')}
+}
+async function startCam(){
+  $('intro').hidden=true;S.input='cam';hint();setSt('Abrindo a câmera…');
+  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:1280},height:{ideal:720}},audio:false});vid.srcObject=stream;vid.hidden=false;vid.classList.add('mir');await vid.play();scene.background=null;floor.material.opacity=.3}
+  catch(e){S.input='mouse';hint();setSt('Câmera bloqueada aqui ('+(e?.name||e)+'). Use o mouse ou o toque.');return}
+  setSt('Câmera ok. Baixando o rastreamento das mãos…');
+  try{const V2=await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs');const fsr=await V2.FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
+    try{hl=await V2.HandLandmarker.createFromOptions(fsr,opt('GPU'))}catch(e){delegate='CPU';hl=await V2.HandLandmarker.createFromOptions(fsr,opt('CPU'))}}
+  catch(e){setSt('Rastreamento das mãos não carregou. Use o mouse.');S.input='mouse';hint();return}
+  lastSeen=performance.now();setSt('');setLock(cfg.startLocked);
+}
+{const k='camfit.v1',b=$('bCamFit'),ap=c=>{vid.classList.toggle('cover',c);b.textContent=c?'Câmera: tela cheia':'Câmera: imagem inteira';try{localStorage.setItem(k,c?'1':'0')}catch(e){}};let c=false;try{c=localStorage.getItem(k)==='1'}catch(e){}ap(c);b.onclick=()=>ap(!vid.classList.contains('cover'));$('bCam').addEventListener('click',()=>{b.hidden=false})}$('bCam').onclick=startCam;$('bMouse').onclick=()=>{$('intro').hidden=true;S.input='mouse';hint()};
+
+/* ===================== laço ===================== */
+let last=performance.now(),gT=0;
+function frame(now){
+  const dt=Math.min(.05,(now-last)/1000);last=now;const t=now/1000;
+  if(S.input==='cam')camFrame(now);
+  S.expT+=(S.exp-S.expT)*Math.min(1,dt*5);
+  parts.forEach(p=>p.position.copy(p.userData.home).addScaledVector(p.userData.ex,S.expT));
+  world.updateMatrixWorld();const q=new THREE.Quaternion();world.getWorldQuaternion(q);const c=new THREE.Vector3();world.getWorldPosition(c);cutPlane.setFromNormalAndCoplanarPoint(V(0,0,-1).applyQuaternion(q),c);
+  if(cur.id==='SEP'){/* planos dos níveis acompanham o vaso girado */}
+  try{cur.update(dt,t,cur.P,RES,ctx)}catch(e){console.error(e)}
+  if(S.tab==='calc'&&now-gT>33){gT=now;const g=gbox();if(g)try{cur.graph(g,cur.P,RES,ctx,t)}catch(e){console.error(e)}}
+  if(performance.now()>msgT&&msgT){msgT=0;hint()}
+  controls.update();renderer.render(scene,camera);labR.render(scene,camera);if(now-(window._dc||0)>250){window._dc=now;declutter()}drawHands(now);
+  requestAnimationFrame(frame);
+}
+addEventListener('resize',()=>{W=innerWidth;H=innerHeight;renderer.setSize(W,H);labR.setSize(W,H);camera.aspect=W/H;camera.updateProjectionMatrix();sizeOv()});
+const q0=new URLSearchParams(location.search).get('eq');setEq(Math.max(0,EQS.findIndex(e=>e.id===q0)));hint();requestAnimationFrame(frame);
+window.__lab={S,EQS,setEq,select,partAt,world,camera,refresh,get cur(){return cur},get R(){return RES},sim:(hs,now)=>{hands=hs;handsLogic(now)}};
+}
+</script>
+</body>
+</html>
