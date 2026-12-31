@@ -113,7 +113,7 @@ Créditos: as texturas de peixes, rocha, areia e três corais (cérebro, placas 
 
 ## Poderes no ar
 
-Escolha um poder mutante e use as mãos, diante da câmera, para gerar e lançar o poder no lugar onde você está. Fica na pasta [`poderes/`](poderes/).
+Escolha um poder mutante e use as mãos, diante da câmera, para gerar e lançar o poder no lugar onde você está. Fica na pasta [`poderes/`](poderes/), em https://mauricioamorim3r.github.io/cordasnoair/poderes/
 
 | Poder | O que faz com o ambiente |
 |---|---|
