@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Poderes no ar</title>
+<meta name="description" content="Escolha um poder mutante e use as mãos diante da câmera: raio, laser, fogo, gelo, vento, metal e telecinese agem no lugar onde você está.">
+<meta name="theme-color" content="#0b0d10">
+<link rel="icon" href="../icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Saira:wdth,wght@75..125,400..800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--fundo:#0b0d10;--placa:rgba(11,13,16,.72);--placa2:rgba(236,240,244,.14);--txt:#f3f5f6;--txt2:#bcc4ca;--poder:#a8c3ff;
+  --t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px);--l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px)}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--fundo);color:var(--txt);font:500 16px/1.4 Saira,system-ui,sans-serif;-webkit-user-select:none;user-select:none;overscroll-behavior:none}
+#cena{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#vid{position:fixed;width:2px;height:2px;opacity:0;pointer-events:none}
+button,select{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}
+button:focus-visible,select:focus-visible{outline:3px solid var(--txt);outline-offset:3px}
+h1,h2,p,dl,dd{margin:0}
+.bt{min-height:46px;padding:0 18px;border-radius:8px;background:var(--placa);font-weight:600}
+.bt:disabled{opacity:.5;cursor:default}
+
+#abertura{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;justify-content:flex-end;gap:18px;overflow:auto;padding:calc(var(--t) + 24px) calc(var(--r) + 32px) calc(var(--b) + 34px) calc(var(--l) + 32px);background:linear-gradient(90deg,rgba(11,13,16,.80),rgba(11,13,16,.28) 48%,transparent 66%),linear-gradient(transparent 45%,rgba(11,13,16,.72))}
+#abertura h1{margin-top:auto;font-size:clamp(52px,9.4vw,136px);line-height:.86;font-weight:800;font-stretch:78%;letter-spacing:-.025em}
+#abertura p{max-width:40ch;font-size:clamp(18px,1.6vw,22px);line-height:1.35}
+#abertura .linha{display:flex;flex-wrap:wrap;gap:12px}
+#abertura .bt{min-height:56px;padding:0 26px;font-size:18px;background:var(--placa2)}#abertura .pr{background:var(--txt);color:#101316;font-weight:700}
+#nota{max-width:60ch;color:var(--txt2);font-size:15px}#nota.ruim{color:#ffc46b;font-weight:600;font-size:17px}
+#carga{height:4px;max-width:340px;border-radius:2px;background:var(--placa2);overflow:hidden}#barra{height:100%;background:var(--txt);transform:scaleX(0);transform-origin:left;transition:transform .25s}
+
+#poderes{position:fixed;top:calc(var(--t) + 12px);left:50%;transform:translateX(-50%);display:flex;gap:6px}
+#poderes button{--n:0;position:relative;display:grid;justify-items:center;align-content:center;gap:4px;width:clamp(48px,8.4vw,98px);height:74px;border-radius:8px;background:var(--placa);font-size:14px;font-weight:600;font-stretch:88%;overflow:hidden;transition:background .15s}
+#poderes svg{width:27px;height:27px;fill:none;stroke:var(--c);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#poderes button::after{content:"";position:absolute;inset:auto 0 0;height:4px;background:var(--c);transform:scaleX(var(--n));transform-origin:left}
+#poderes [aria-pressed=true]{background:var(--c);color:#0b0d10}#poderes [aria-pressed=true] svg{stroke:#0b0d10}
+#dica{position:fixed;left:50%;bottom:calc(var(--b) + 78px);transform:translateX(-50%);width:max-content;max-width:min(92vw,560px);padding:10px 18px;border-radius:8px;background:var(--placa);font-size:18px;text-align:center;text-wrap:balance;pointer-events:none}
+#acoes{position:fixed;left:calc(var(--l) + 12px);right:calc(var(--r) + 12px);bottom:calc(var(--b) + 12px);display:flex;justify-content:center;gap:8px;flex-wrap:wrap;pointer-events:none}#acoes *{pointer-events:auto}
+#cursor{position:fixed;left:-13px;top:-13px;width:26px;height:26px;border:3px solid var(--txt);border-radius:50%;pointer-events:none;z-index:4}
+#ajuda{position:fixed;right:calc(var(--r) + 14px);top:calc(var(--t) + 100px);bottom:calc(var(--b) + 74px);width:min(400px,calc(100vw - 28px));height:max-content;max-height:calc(100vh - 190px);overflow:auto;padding:18px 22px 22px;border-radius:12px;background:rgba(11,13,16,.92);display:grid;gap:14px;z-index:3}
+#ajuda header{display:flex;justify-content:space-between;align-items:center}#ajuda h2{font-size:24px;font-weight:700;font-stretch:88%}#fechaAj{width:46px;height:46px;margin-right:-12px;font-size:28px;line-height:1}
+#ajuda dl{display:grid;gap:12px}#ajuda dt{font-weight:700}#ajuda dd{color:var(--txt2)}
+#linhaQual{display:grid;gap:6px}#qual{width:100%;min-height:46px;padding:0 12px;border-radius:8px;background:var(--placa2)}option{color:#111}
+#caido{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(420px,90vw);padding:22px 24px;border-radius:12px;background:rgba(11,13,16,.94);display:grid;gap:14px;z-index:4;font-size:18px}#caido .bt{background:var(--txt);color:#101316}
+body[data-modo=mouse] .soCam,body[data-modo=camera] .soMouse{display:none!important}
+@media (max-width:620px){#poderes{gap:4px;left:calc(var(--l) + 6px);right:calc(var(--r) + 6px);transform:none}#poderes button{flex:1;width:auto;height:62px;font-size:11.5px;font-stretch:75%}#poderes svg{width:23px;height:23px}#acoes .bt{padding:0 13px;font-size:15px}#abertura{padding-left:22px;padding-right:22px;background:linear-gradient(transparent 20%,rgba(11,13,16,.86) 70%)}#dica{font-size:16px}#ajuda{top:calc(var(--t) + 84px)}}
+@media (max-height:480px){#poderes button{height:50px}#poderes svg{width:20px;height:20px}#poderes button{font-size:12px;gap:1px}#abertura{gap:10px;padding-bottom:calc(var(--b) + 16px)}#abertura h1{font-size:50px}#dica{bottom:calc(var(--b) + 64px);font-size:15px;padding:6px 14px}#ajuda{top:calc(var(--t) + 70px);max-height:calc(100vh - 84px)}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<video id="vid" playsinline muted></video>
+<canvas id="cena" aria-label="Imagem da câmera com os poderes"></canvas>
+<div id="tela" hidden>
+  <div id="poderes" role="toolbar" aria-label="Escolha o poder"></div>
+  <div id="dica" role="status" hidden></div>
+  <div id="cursor" hidden></div>
+  <div id="acoes">
+    <button class="bt" id="bLimpar">Limpar o ambiente</button>
+    <button class="bt" id="bSom">Desligar som</button>
+    <button class="bt soCam" id="bReinicia">Reiniciar câmera</button>
+    <button class="bt" id="bCheia">Tela cheia</button>
+    <button class="bt" id="bAjuda" aria-expanded="false" aria-controls="ajuda">Gestos</button>
+  </div>
+  <section id="ajuda" hidden aria-labelledby="ajT">
+    <header><h2 id="ajT">Gestos</h2><button id="fechaAj" aria-label="Fechar">×</button></header>
+    <dl class="soCam">
+      <div><dt>Mão aberta</dt><dd>O poder jorra na direção dos dedos.</dd></div>
+      <div><dt>Mão fechada</dt><dd>Junta energia. Ao abrir, sai tudo de uma vez.</dd></div>
+      <div><dt>Só o indicador</dt><dd>Um jato fino e preciso.</dd></div>
+      <div><dt>Mãos juntas, sem encostar</dt><dd>Uma esfera cresce entre elas. Afaste as mãos para explodir.</dd></div>
+      <div><dt>Empurrar a mão para a câmera</dt><dd>O poder acerta a lente.</dd></div>
+      <div><dt>Indicador sobre um poder</dt><dd>Espere um instante para trocar.</dd></div>
+    </dl>
+    <dl class="soMouse">
+      <div><dt>Botão do mouse ou dedo</dt><dd>Segure para jorrar no ponto escolhido.</dd></div>
+      <div><dt>Espaço ou segundo dedo</dt><dd>Segure para juntar energia e solte para disparar.</dd></div>
+      <div><dt>Teclas 1 a 7</dt><dd>Trocam o poder.</dd></div>
+    </dl>
+    <label id="linhaQual" class="soCam" hidden>Câmera<select id="qual"></select></label>
+  </section>
+  <div id="caido" hidden role="alert"><p id="caidoTxt"></p><button class="bt" id="bCaido">Abrir a câmera de novo</button></div>
+</div>
+<main id="abertura">
+  <h1>Poderes<br>no ar</h1>
+  <p>Escolha um poder mutante. Suas mãos, diante da câmera, geram e lançam o poder no lugar onde você está.</p>
+  <div id="carga" role="progressbar" aria-label="Carregando" hidden><div id="barra"></div></div>
+  <div class="linha"><button class="bt pr" id="bCam" disabled>Ligar câmera e som</button><button class="bt" id="bSem" disabled>Usar sem câmera</button></div>
+  <small id="nota">A imagem da câmera é processada neste aparelho e não é enviada. Há clarões que piscam rápido e sons fortes. Na primeira vez, baixa cerca de 45 MB.</small>
+</main>
+<script type="module">import {iniciar} from './app.js';iniciar();</script>
+</body>
+</html>

@@ -111,6 +111,35 @@ Arquivos: `vida.js` (simulação), `cena.js` (montagem e câmera), `agua.js` (c�
 
 Créditos: as texturas de peixes, rocha, areia e três corais (cérebro, placas e zoantídeos) foram geradas com Qwen-Image 2.1 Turbo, cuja licença só permite uso não comercial; para uso comercial, troque esses arquivos de `aquario/arte/`. Mãos e rosto com MediaPipe (Apache 2.0); three.js (MIT).
 
+## Poderes no ar
+
+Escolha um poder mutante e use as mãos, diante da câmera, para gerar e lançar o poder no lugar onde você está. Fica na pasta [`poderes/`](poderes/).
+
+| Poder | O que faz com o ambiente |
+|---|---|
+| Raio | Salta dos dedos, ilumina a sala e solta faíscas onde bate |
+| Laser | Corta a parede, que fica em brasa e esfria |
+| Fogo | Queima e deixa fuligem; a chama continua acesa |
+| Gelo | A geada cresce nas superfícies, nascem cristais, a névoa desce |
+| Vento | Empurra fumaça, folhas e chamas |
+| Metal | Peças de aço orbitam a mão e cravam na parede |
+| Telecinese | Arranca pedaços da parede e arremessa |
+
+| Gesto | Efeito |
+|---|---|
+| Mão aberta | O poder jorra na direção dos dedos; com os dedos para cima, vai para o lado livre |
+| Punho, depois abrir | Carrega e solta de uma vez |
+| Só o indicador | Jato fino |
+| Duas mãos juntas, depois afastar | Uma esfera cresce entre elas e explode |
+| Empurrar a mão para a câmera | O poder acerta a lente |
+| Indicador sobre um poder | Troca de poder |
+
+Sem câmera, funciona com mouse ou toque numa sala de exemplo. O relevo da sala é estimado de uma imagem só, então o ponto de impacto é aproximado. A imagem da câmera é processada no aparelho e não é enviada. Baixa cerca de 45 MB na primeira vez. Tem clarões que piscam rápido e sons fortes.
+
+Arquivos: `app.js` (telas e controles), `poderes.js` (os sete poderes e os gestos), `motor.js` e `shaders.js` (fluido, luz, marcas e acabamento em WebGL2), `solidos.js` (peças de metal, cristais e pedaços), `olhos.js` (câmera, mãos, recorte da pessoa e relevo), `som.js` (sons sintetizados na hora, sem gravações).
+
+Créditos: mãos e recorte da pessoa com MediaPipe (Apache 2.0); profundidade com Depth Anything V2 Small (Apache 2.0); a foto da sala de exemplo (`arte/sala.webp`) é uma imagem gerada por IA com o FreeVideo, sem registro do modelo usado; troque o arquivo antes de um uso comercial.
+
 ## Laboratório de medição
 
 Cinco equipamentos de medição para abrir, explodir, cortar e ver funcionando, com as contas rodando ao vivo. Fica na pasta [`laboratorio/`](laboratorio/), em https://mauricioamorim3r.github.io/cordasnoair/laboratorio/
